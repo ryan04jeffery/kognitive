@@ -62,7 +62,7 @@ export function AppHeader({ connection }: { connection: ConnectionState }) {
               end={link.end}
               className={({ isActive }) =>
                 cn(
-                  'rounded-md px-3 py-1.5 text-sm font-medium transition hover:bg-accent hover:text-accent-foreground',
+                  'rounded-md px-3 py-1.5 text-sm font-medium transition-colors hover:text-foreground aria-[current=page]:underline aria-[current=page]:decoration-mark aria-[current=page]:decoration-[3px] aria-[current=page]:underline-offset-[10px]',
                   isActive ? 'text-foreground' : 'text-muted-foreground',
                 )
               }
@@ -94,7 +94,7 @@ export function AppHeader({ connection }: { connection: ConnectionState }) {
               <TooltipTrigger asChild>
                 <div
                   tabIndex={0}
-                  className="hidden items-center gap-3 rounded-full border bg-card px-3 py-1.5 text-sm shadow-sm sm:flex"
+                  className="hidden items-center gap-3 rounded-full border bg-card px-3 py-1.5 text-sm sm:flex"
                 >
                   <span className="flex items-center gap-1.5">
                     <span className="text-muted-foreground">Available</span>

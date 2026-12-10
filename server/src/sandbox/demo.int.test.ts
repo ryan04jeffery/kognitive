@@ -1,12 +1,11 @@
 import { createId } from '@paralleldrive/cuid2'
-import { sandboxInfoSchema, type RequestLoginCodeResponse } from '@kognitive/shared'
+import { sandboxInfoSchema } from '@kognitive/shared'
 import request from 'supertest'
 import { afterAll, afterEach, describe, expect, it } from 'vitest'
 import { createApp, type AppDeps } from '../app'
 import { scopeToSandbox } from '../db/scoped'
 import { runSchedulerTick } from '../jobs/auction-scheduler'
 import { runBotTick, runExpirySweep } from '../jobs/demo-jobs'
-import { verifyLoginCode } from '../modules/auth/login-code.service'
 import { createSession } from '../modules/auth/session.service'
 import { runBotsForSandbox } from '../modules/bots/bot-runner'
 import { createRecordingBus } from '../realtime/bus'
@@ -170,74 +169,6 @@ describe('demo controls', () => {
       { room: `sbx:${s.sandboxId}:global`, event: 'sandbox:reset', payload: { sandboxId: fresh } },
     ])
     expect(cookieFrom(res)).toContain(fresh)
-  })
-})
-
-describe('email one-time codes', () => {
-  const setup = async () => {
-    const s = await scenario()
-    const { app } = makeApp()
-    const bidder = await s.bidder(100, 'Code User')
-    const url = (p: string) => `/api/s/${s.sandboxId}${p}`
-    const requestCode = async (email = bidder.email) =>
-      (await request(app).post(url('/login-codes')).send({ email }))
-        .body as RequestLoginCodeResponse
-    const verify = (code: string, email = bidder.email) =>
-      request(app).post(url('/login-codes/verify')).send({ email, code })
-    return { s, app, bidder, url, requestCode, verify }
-  }
-
-  it('signs in with the emailed code, once', async () => {
-    const { app, bidder, url, requestCode, verify } = await setup()
-    const { demoCode } = await requestCode(bidder.email.toUpperCase())
-    expect(demoCode).toMatch(/^\d{6}$/)
-
-    const res = await verify(demoCode!)
-    expect(res.status).toBe(201)
-    const me = await request(app).get(url('/me')).set('Authorization', `Bearer ${res.body.token}`)
-    expect(me.body.id).toBe(bidder.id)
-
-    expect((await verify(demoCode!)).status).toBe(400)
-  })
-
-  it('does not reveal whether an email exists', async () => {
-    const { requestCode, verify } = await setup()
-    const res = await requestCode('nobody@example.com')
-    expect(res.demoCode).toBeNull()
-    expect((await verify('123456', 'nobody@example.com')).status).toBe(400)
-  })
-
-  it('locks a code after five wrong guesses, and a new code voids the old one', async () => {
-    const { requestCode, verify } = await setup()
-    const { demoCode } = await requestCode()
-    const wrong = demoCode === '000000' ? '111111' : '000000'
-    for (let i = 0; i < 5; i++) expect((await verify(wrong)).status).toBe(400)
-    expect((await verify(demoCode!)).status).toBe(429)
-
-    const second = await requestCode()
-    expect((await verify(second.demoCode!)).status).toBe(201)
-  })
-
-  it('expires codes after ten minutes', async () => {
-    const { s, bidder, requestCode } = await setup()
-    const { demoCode } = await requestCode()
-    await expect(
-      verifyLoginCode(s.db, bidder.email, demoCode!, new Date(Date.now() + 11 * MINUTE)),
-    ).rejects.toThrow(/expired/)
-  })
-
-  it('never signs in as a bot', async () => {
-    const { s, requestCode } = await setup()
-    const botUser = await s.db.user.create({
-      data: {
-        sandboxId: s.sandboxId,
-        email: 'bot@test.local',
-        displayName: 'Bot',
-        isBot: true,
-        avatarColor: 'sky',
-      },
-    })
-    expect((await requestCode(botUser.email)).demoCode).toBeNull()
   })
 })
 

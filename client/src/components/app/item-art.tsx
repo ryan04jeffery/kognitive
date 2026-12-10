@@ -25,15 +25,14 @@ import {
   type LucideIcon,
 } from 'lucide-react'
 import { cn } from '@/lib/utils'
-import { swatch } from './palette'
 
-const categoryArt: Record<string, { icon: LucideIcon; color: string }> = {
-  Audio: { icon: Headphones, color: 'violet' },
-  Tech: { icon: Cpu, color: 'sky' },
-  Home: { icon: Armchair, color: 'amber' },
-  Gaming: { icon: Gamepad2, color: 'fuchsia' },
-  Experiences: { icon: Ticket, color: 'rose' },
-  Campus: { icon: GraduationCap, color: 'emerald' },
+const categoryIcons: Record<string, LucideIcon> = {
+  Audio: Headphones,
+  Tech: Cpu,
+  Home: Armchair,
+  Gaming: Gamepad2,
+  Experiences: Ticket,
+  Campus: GraduationCap,
 }
 
 /** More specific artwork for common items, matched on the title; the category icon is the fallback. */
@@ -59,8 +58,8 @@ const keywordIcons: [RegExp, LucideIcon][] = [
 ]
 
 /**
- * Item image, or generated category artwork when there is no photo: a soft gradient with a large
- * category icon. Consistent and lightweight, with no third-party image hosting.
+ * Item image, or generated artwork when there is no photo: a line icon on a dotted paper plate,
+ * like a catalogue placeholder. Consistent and lightweight, with no third-party image hosting.
  */
 export function ItemArt({
   imageUrl,
@@ -80,21 +79,19 @@ export function ItemArt({
       <img src={imageUrl} alt={title} className={cn('object-cover', className)} loading="lazy" />
     )
   }
-  const art = categoryArt[category] ?? { icon: Package, color: 'indigo' }
-  const Icon = keywordIcons.find(([pattern]) => pattern.test(title))?.[1] ?? art.icon
+  const Icon =
+    keywordIcons.find(([pattern]) => pattern.test(title))?.[1] ?? categoryIcons[category] ?? Package
   return (
     <div
       role="img"
       aria-label={`${category} item: ${title}`}
       className={cn(
-        'relative flex items-center justify-center overflow-hidden bg-gradient-to-br',
-        swatch(art.color).gradient,
+        'relative flex items-center justify-center overflow-hidden bg-secondary text-foreground/70',
+        'bg-[radial-gradient(color-mix(in_oklch,var(--foreground)_14%,transparent)_1px,transparent_1.5px)] bg-[size:16px_16px]',
         className,
       )}
     >
-      <div className="absolute -top-10 -right-10 size-40 rounded-full bg-white/40 blur-2xl dark:bg-white/5" />
-      <div className="absolute -bottom-12 -left-8 size-36 rounded-full bg-white/50 blur-2xl dark:bg-white/5" />
-      <Icon className={cn('relative size-16 opacity-80', iconClassName)} strokeWidth={1.25} />
+      <Icon className={cn('size-16', iconClassName)} strokeWidth={1.1} />
     </div>
   )
 }

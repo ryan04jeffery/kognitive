@@ -50,7 +50,7 @@ export function UnsoldPage() {
       {error ? (
         <ErrorState message={error.message} onRetry={() => void refetch()} />
       ) : isPending ? (
-        <Skeleton className="h-64 rounded-xl" />
+        <Skeleton className="h-64 rounded-lg" />
       ) : unsold.length === 0 ? (
         <EmptyState icon={CheckCircle2} title="All caught up">
           Every finished auction found a winner or has been dealt with.
@@ -97,7 +97,7 @@ export function UnsoldPage() {
       {handled.length > 0 && (
         <section className="mt-10">
           <h2 className="mb-3 text-sm font-semibold text-muted-foreground">Already handled</h2>
-          <ul className="divide-y rounded-xl border">
+          <ul className="divide-y rounded-lg border">
             {handled.map((a) => (
               <li key={a.id} className="flex items-center justify-between gap-3 px-4 py-3 text-sm">
                 <span className="truncate">{a.title}</span>
@@ -212,7 +212,9 @@ function RelistDialog({ auction, onClose }: { auction: AdminAuction; onClose: ()
 
 function ReassignDialog({ auction, onClose }: { auction: AdminAuction; onClose: () => void }) {
   const users = useAdminUsers()
-  const bidders = (users.data ?? []).filter((u: AdminUser) => u.role === 'USER')
+  const bidders = (users.data ?? []).filter(
+    (u: AdminUser) => u.role === 'USER' && u.team?.id === auction.team.id,
+  )
   const [userId, setUserId] = useState('')
   const [price, setPrice] = useState(String(auction.startingBid))
   const [error, setError] = useState<string | null>(null)
@@ -246,8 +248,8 @@ function ReassignDialog({ auction, onClose }: { auction: AdminAuction; onClose: 
           <DialogHeader>
             <DialogTitle>Reassign “{auction.title}”</DialogTitle>
             <DialogDescription>
-              Give the item to a bidder for a set price. It's charged like a winning bid and shows
-              up in their wins.
+              Give the item to someone in {auction.team.name} for a set price. It's charged like a
+              winning bid and shows up in their wins.
             </DialogDescription>
           </DialogHeader>
           <FormField id="ra-user" label="Bidder">

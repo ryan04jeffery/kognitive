@@ -1,12 +1,4 @@
-import {
-  Bot,
-  Coins,
-  ExternalLink,
-  FlaskConical,
-  LayoutDashboard,
-  MessagesSquare,
-  ShieldCheck,
-} from 'lucide-react'
+import { ExternalLink, FlaskConical } from 'lucide-react'
 import { useEffect } from 'react'
 import { Button } from '@/components/ui/button'
 import {
@@ -20,15 +12,11 @@ import {
 import { REPO_URL } from '@/lib/links'
 import { useWelcomeOpen, welcome } from './welcome-store'
 
-const improvements = [
-  { icon: ShieldCheck, text: 'A private sandbox for every visitor, seeded with realistic data' },
-  {
-    icon: Coins,
-    text: 'All-or-nothing bidding that stays correct when bids land at the same moment',
-  },
-  { icon: MessagesSquare, text: 'Live bids, team chat and announcements over WebSockets' },
-  { icon: Bot, text: 'Simulated bidders, so there is always something happening' },
-  { icon: LayoutDashboard, text: 'An admin dashboard with live analytics' },
+const changes = [
+  'Every visitor gets a private sandbox, seeded with teams, lots and a bidding history.',
+  'Bidding is open: bid any amount from the minimum up to what you have. The original made every bid your whole balance.',
+  'Each lot belongs to one team, and only that team can bid on it.',
+  'Bids, chat and announcements arrive live, and a few simulated bidders keep the room busy.',
 ]
 
 /** First-visit story of the project. Mounted once per sandbox layout. */
@@ -40,10 +28,12 @@ export function WelcomeDialog() {
     <Dialog open={open} onOpenChange={(next) => !next && welcome.close()}>
       <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-xl">
         <DialogHeader>
-          <p className="text-xs font-semibold tracking-wide text-primary uppercase">
+          <p className="text-xs font-semibold tracking-[0.14em] text-muted-foreground uppercase">
             About this project
           </p>
-          <DialogTitle className="text-2xl">Welcome to Kognitive Auction</DialogTitle>
+          <DialogTitle className="font-display text-2xl font-bold">
+            Welcome to Kognitive Auction
+          </DialogTitle>
           <DialogDescription className="text-base leading-relaxed text-foreground/80">
             Kognitive Auction started as a team project in my 2025–26 university course: a real-time
             auction where teams bid KogBucks on prizes.
@@ -52,22 +42,15 @@ export function WelcomeDialog() {
 
         <div className="space-y-4 text-sm leading-relaxed text-foreground/80">
           <p>
-            When I went to add it to my resume, the original code was gone. Rather than dwell on it,
-            I rebuilt it from scratch in 2026 with the skills I've gained since, working with AI
-            assistance, in a fraction of the original time. It isn't an exact copy, but it's the
-            same idea, and better in a few ways:
+            The original code was lost, so I rebuilt it from scratch in 2026 with AI assistance.
+            Same idea, a few things changed:
           </p>
-          <ul className="space-y-2">
-            {improvements.map(({ icon: Icon, text }) => (
-              <li key={text} className="flex gap-3">
-                <span className="flex size-7 shrink-0 items-center justify-center rounded-md bg-primary/10 text-primary">
-                  <Icon className="size-4" />
-                </span>
-                <span className="pt-1">{text}</span>
-              </li>
+          <ul className="list-disc space-y-1.5 pl-5 marker:text-muted-foreground">
+            {changes.map((text) => (
+              <li key={text}>{text}</li>
             ))}
           </ul>
-          <div className="rounded-lg border bg-muted/40 p-4">
+          <div className="border-t pt-4">
             <p className="font-medium text-foreground">How to explore</p>
             <ul className="mt-2 list-disc space-y-1 pl-5">
               <li>Try the admin (Morgan Reyes), then a bidder.</li>

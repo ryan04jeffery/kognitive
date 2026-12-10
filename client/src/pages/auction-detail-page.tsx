@@ -1,4 +1,5 @@
 import { Stars } from '@/components/app/stars'
+import { TeamTag } from '@/components/app/team-tag'
 import { UserAvatar } from '@/components/app/user-avatar'
 import { ArrowLeft, Star } from 'lucide-react'
 import { Link, useParams } from 'react-router'
@@ -17,7 +18,7 @@ import { formatDateTime } from '@/lib/format'
 
 export function AuctionDetailPage() {
   const { auctionId = '' } = useParams()
-  const { path } = useSignedInSession()
+  const { me, path } = useSignedInSession()
   const auction = useAuction(auctionId)
   const wishlist = useToggleMarker('wishlist')
 
@@ -52,8 +53,8 @@ export function AuctionDetailPage() {
       <div className="mx-auto max-w-7xl px-4 py-8 sm:px-6">
         {back}
         <div className="mt-6 grid gap-8 lg:grid-cols-[1fr_400px]">
-          <div className="aspect-[4/3] animate-pulse rounded-xl bg-muted" />
-          <div className="h-80 animate-pulse rounded-xl bg-muted" />
+          <div className="aspect-[4/3] animate-pulse rounded-lg bg-muted" />
+          <div className="h-80 animate-pulse rounded-lg bg-muted" />
         </div>
       </div>
     )
@@ -72,7 +73,7 @@ export function AuctionDetailPage() {
       {back}
       <div className="mt-6 grid gap-8 lg:grid-cols-[1fr_400px]">
         <div className="min-w-0">
-          <div className="relative overflow-hidden rounded-xl border">
+          <div className="relative overflow-hidden rounded-lg border">
             <ItemArt
               imageUrl={a.imageUrl}
               category={a.category}
@@ -89,6 +90,7 @@ export function AuctionDetailPage() {
                 {a.category}
               </p>
               <h1 className="mt-1 text-2xl font-bold tracking-tight sm:text-3xl">{a.title}</h1>
+              <TeamTag team={a.team} mine={me.team?.id === a.team.id} className="mt-2 text-sm" />
             </div>
             <div className="flex gap-2">
               <FavouriteButton
@@ -112,7 +114,7 @@ export function AuctionDetailPage() {
 
           <p className="mt-4 leading-relaxed text-muted-foreground">{a.description}</p>
 
-          <dl className="mt-6 grid grid-cols-2 gap-px overflow-hidden rounded-xl border bg-border sm:grid-cols-4">
+          <dl className="mt-6 grid grid-cols-2 gap-px overflow-hidden rounded-lg border bg-border sm:grid-cols-4">
             {facts.map((fact) => (
               <div key={fact.label} className="bg-card p-4">
                 <dt className="text-xs text-muted-foreground">{fact.label}</dt>
@@ -128,7 +130,7 @@ export function AuctionDetailPage() {
               </h2>
               <ul className="mt-3 space-y-3">
                 {a.reviews.map((r) => (
-                  <li key={r.id} className="rounded-xl border bg-card p-4">
+                  <li key={r.id} className="rounded-lg border bg-card p-4">
                     <div className="flex items-center justify-between gap-3">
                       <span className="flex items-center gap-2 text-sm font-medium">
                         <UserAvatar user={r.author} className="size-6" />

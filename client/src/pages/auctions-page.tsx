@@ -97,7 +97,9 @@ export function AuctionsPage() {
         <p className="text-muted-foreground">
           {me.role === 'ADMIN'
             ? 'Every auction in your sandbox, updating live.'
-            : 'Every bid is your whole available balance. Choose wisely.'}
+            : me.team
+              ? `You can bid on ${me.team.name}’s lots. Your bid is held until you win or get outbid.`
+              : 'You’re not in a team yet, so you can watch but not bid.'}
         </p>
       </div>
 

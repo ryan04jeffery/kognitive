@@ -14,7 +14,7 @@ export function BidHistory({ bids, ended = false }: { bids: BidView[]; ended?: b
   const now = useServerNow()
 
   return (
-    <section aria-labelledby="history-heading" className="rounded-xl border bg-card shadow-sm">
+    <section aria-labelledby="history-heading" className="rounded-lg border bg-card">
       <h2 id="history-heading" className="border-b px-5 py-3 text-sm font-semibold">
         Bid history
       </h2>

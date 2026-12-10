@@ -2,7 +2,7 @@ import { expect, expectAccessible, startDemoAs, test } from './fixtures'
 
 test('a visitor gets their own sandbox and can browse live auctions', async ({ page }) => {
   await page.goto('/')
-  await expect(page.getByRole('heading', { level: 1 })).toContainText('Real-time team')
+  await expect(page.getByRole('heading', { level: 1 })).toContainText('Run a live auction')
   await expectAccessible(page)
 
   await startDemoAs(page, /Alice Martin/)
@@ -15,6 +15,18 @@ test('a visitor gets their own sandbox and can browse live auctions', async ({ p
   await expect(page.getByRole('heading', { name: 'Bid history' })).toBeVisible()
   await page.reload()
   await expect(page.getByRole('heading', { name: 'Bid history' })).toBeVisible()
+})
+
+test('a bidder can bid on their own team’s lots, and only those', async ({ page }) => {
+  await startDemoAs(page, /Alice Martin/)
+  await page.locator('a[href*="/auctions/"]', { hasText: 'your team' }).first().click()
+  await page.getByRole('button', { name: 'Place bid' }).click()
+  await expect(page.getByText(/You’re the highest bidder at/)).toBeVisible()
+
+  await page.getByRole('link', { name: 'All auctions' }).click()
+  await page.locator('a[href*="/auctions/"]:not(:has-text("your team"))').first().click()
+  await expect(page.getByText(/This lot is for .+ only/)).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Place bid' })).toHaveCount(0)
 })
 
 test('an announcement from the admin reaches a bidder live', async ({ page, context }) => {

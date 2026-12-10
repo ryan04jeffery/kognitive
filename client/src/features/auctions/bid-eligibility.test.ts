@@ -1,8 +1,15 @@
 import { describe, expect, it } from 'vitest'
 import { bidEligibility } from './bid-eligibility'
 
-const me = { id: 'u1', role: 'USER' as const, availableBalance: 500, heldBalance: 0 }
-const live = { status: 'LIVE' as const, currentBid: 300, startingBid: 100, leader: null }
+const red = { id: 't1', name: 'Red', color: 'rose' }
+const me = { id: 'u1', role: 'USER' as const, team: red, availableBalance: 500, heldBalance: 0 }
+const live = {
+  status: 'LIVE' as const,
+  currentBid: 300,
+  startingBid: 100,
+  leader: null,
+  team: red,
+}
 
 describe('bidEligibility', () => {
   it('offers the range from the minimum bid up to the available balance', () => {
@@ -18,6 +25,13 @@ describe('bidEligibility', () => {
   it.each([
     ['not live', { ...live, status: 'UPCOMING' as const }, me, 'not-live'],
     ['admin', live, { ...me, role: 'ADMIN' as const }, 'admin'],
+    [
+      'in another team',
+      live,
+      { ...me, team: { id: 't2', name: 'Blue', color: 'sky' } },
+      'other-team',
+    ],
+    ['in no team', live, { ...me, team: null }, 'other-team'],
     [
       'already leading',
       { ...live, leader: { id: 'u1', displayName: 'Me', avatarColor: 'sky' } },

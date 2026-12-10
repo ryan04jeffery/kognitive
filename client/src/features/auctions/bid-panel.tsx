@@ -21,7 +21,7 @@ export function BidPanel({ auction }: { auction: AuctionDetail }) {
   const holder = auction.status === 'ENDED' ? (auction.winner ?? auction.leader) : auction.leader
 
   return (
-    <section aria-labelledby="bid-heading" className="rounded-xl border bg-card p-5 shadow-sm">
+    <section aria-labelledby="bid-heading" className="rounded-lg border bg-card p-5">
       <h2 id="bid-heading" className="sr-only">
         Bidding
       </h2>

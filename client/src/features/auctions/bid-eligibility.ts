@@ -4,7 +4,7 @@ export type BidEligibility =
   | { canBid: true; minimum: number; maximum: number }
   | {
       canBid: false
-      reason: 'not-live' | 'admin' | 'leading' | 'too-low'
+      reason: 'not-live' | 'admin' | 'other-team' | 'leading' | 'too-low'
       message: string
     }
 
@@ -13,8 +13,8 @@ export type BidEligibility =
  * can't bid. The server remains the authority; this only drives the interface.
  */
 export function bidEligibility(
-  auction: Pick<AuctionCore, 'status' | 'currentBid' | 'startingBid' | 'leader'>,
-  me: Pick<Me, 'id' | 'role' | 'availableBalance' | 'heldBalance'>,
+  auction: Pick<AuctionCore, 'status' | 'currentBid' | 'startingBid' | 'leader' | 'team'>,
+  me: Pick<Me, 'id' | 'role' | 'team' | 'availableBalance' | 'heldBalance'>,
 ): BidEligibility {
   if (auction.status !== 'LIVE') {
     return {
@@ -31,6 +31,15 @@ export function bidEligibility(
       canBid: false,
       reason: 'admin',
       message: 'Admins run auctions but can’t bid. Switch to a bidder to try it.',
+    }
+  }
+  if (me.team?.id !== auction.team.id) {
+    return {
+      canBid: false,
+      reason: 'other-team',
+      message: me.team
+        ? `This lot is for ${auction.team.name} only.`
+        : `This lot is for ${auction.team.name} only. Join a team to bid.`,
     }
   }
   if (auction.leader?.id === me.id) {

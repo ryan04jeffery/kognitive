@@ -4,6 +4,7 @@ import { Link } from 'react-router'
 import { Countdown, StatusBadge } from '@/components/app/auction-status'
 import { ItemArt } from '@/components/app/item-art'
 import { KogAmount } from '@/components/app/kog-amount'
+import { TeamTag } from '@/components/app/team-tag'
 import { UserAvatar } from '@/components/app/user-avatar'
 import { useSignedInSession } from '@/features/session/session'
 import { cn } from '@/lib/utils'
@@ -19,7 +20,7 @@ export function AuctionCard({ auction }: { auction: AuctionSummary }) {
     <Link
       to={path(`/auctions/${auction.id}`)}
       className={cn(
-        'group flex flex-col overflow-hidden rounded-xl border bg-card shadow-sm transition hover:-translate-y-0.5 hover:shadow-md focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none',
+        'group flex flex-col overflow-hidden rounded-lg border bg-card transition-colors hover:border-foreground/30 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none',
         (leading || won) && 'ring-2 ring-success/60',
       )}
     >
@@ -28,7 +29,7 @@ export function AuctionCard({ auction }: { auction: AuctionSummary }) {
           imageUrl={auction.imageUrl}
           category={auction.category}
           title={auction.title}
-          className="aspect-[4/3] w-full transition duration-300 group-hover:scale-[1.02]"
+          className="aspect-[4/3] w-full border-b"
         />
         <StatusBadge auction={auction} className="absolute top-3 left-3" />
         <FavouriteButton
@@ -49,7 +50,10 @@ export function AuctionCard({ auction }: { auction: AuctionSummary }) {
           <p className="text-xs font-medium tracking-wide text-muted-foreground uppercase">
             {auction.category}
           </p>
-          <h2 className="mt-0.5 line-clamp-1 font-semibold">{auction.title}</h2>
+          <h2 className="mt-0.5 line-clamp-1 font-display text-base leading-snug font-bold">
+            {auction.title}
+          </h2>
+          <TeamTag team={auction.team} mine={me.team?.id === auction.team.id} className="mt-1.5" />
         </div>
 
         <div className="mt-auto flex items-end justify-between gap-2">
@@ -81,7 +85,7 @@ export function AuctionCard({ auction }: { auction: AuctionSummary }) {
 
 export function AuctionCardSkeleton() {
   return (
-    <div className="overflow-hidden rounded-xl border bg-card">
+    <div className="overflow-hidden rounded-lg border bg-card">
       <div className="aspect-[4/3] animate-pulse bg-muted" />
       <div className="space-y-3 p-4">
         <div className="h-3 w-16 animate-pulse rounded bg-muted" />
