@@ -166,7 +166,7 @@ model Auction {
   title           String             @db.VarChar(120)
   description     String             @db.Text
   category        String             @db.VarChar(40)
-  imageUrl        String             @db.VarChar(500)
+  imageUrl        String?             @db.VarChar(500)
   marketValue     Int
   startingBid     Int
   startsAt        DateTime
@@ -197,6 +197,9 @@ model Auction {
   @@unique([sandboxId, id])
   @@index([sandboxId, status, endsAt])
   @@index([sandboxId, startsAt])
+  // Used by the global scheduler, which sweeps every sandbox for due status transitions.
+  @@index([status, endsAt])
+  @@index([status, startsAt])
 }
 
 enum BidStatus {

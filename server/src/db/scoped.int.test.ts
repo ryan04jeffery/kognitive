@@ -114,7 +114,9 @@ describe('scoped writes', () => {
   })
 
   it('stamps creates with its own sandbox and refuses to create in another', async () => {
-    const team = await a.team.create({ data: { name: 'Scoped Team', color: 'rose' } as never })
+    const team = await a.team.create({
+      data: { sandboxId: a.$sandboxId, name: 'Scoped Team', color: 'rose' },
+    })
     expect(team.sandboxId).toBe(sandboxA)
 
     await expect(
@@ -133,20 +135,8 @@ describe('scoped writes', () => {
     ).rejects.toThrow(SandboxScopeError)
   })
 
-  it('rejects optional references that point into another sandbox', async () => {
+  it('accepts optional references within the same sandbox', async () => {
     const user = await a.user.findFirstOrThrow({ where: { role: 'USER' } })
-    const auction = await a.auction.findFirstOrThrow()
-    const foreignTeam = await rowOfB('team')
-    const foreignUser = await rowOfB('user')
-
-    await expect(
-      a.user.update({ where: { id: user.id }, data: { teamId: foreignTeam.id } }),
-    ).rejects.toThrow(SandboxScopeError)
-    await expect(
-      a.auction.update({ where: { id: auction.id }, data: { currentLeaderId: foreignUser.id } }),
-    ).rejects.toThrow(SandboxScopeError)
-
-    // A same-sandbox reference is fine.
     const ownTeam = await a.team.findFirstOrThrow()
     await expect(
       a.user.update({ where: { id: user.id }, data: { teamId: ownTeam.id } }),
@@ -164,6 +154,49 @@ describe('database-level isolation (composite foreign keys)', () => {
         data: { sandboxId: sandboxA, auctionId: foreignAuction.id, userId: ownUser.id, amount: 1 },
       }),
     ).rejects.toThrow(/foreign key/i)
+  })
+
+  it('MySQL triggers reject optional references into another sandbox, even via the base client', async () => {
+    const user = await a.user.findFirstOrThrow({ where: { role: 'USER' } })
+    const auction = await a.auction.findFirstOrThrow()
+    const foreignTeam = await rowOfB('team')
+    const foreignUser = await rowOfB('user')
+    const foreignAuction = await rowOfB('auction')
+
+    await expect(
+      a.user.update({ where: { id: user.id }, data: { teamId: foreignTeam.id } }),
+    ).rejects.toThrow(/cross-sandbox reference: User.teamId/)
+    await expect(
+      prisma.auction.update({
+        where: { id: auction.id },
+        data: { currentLeaderId: foreignUser.id },
+      }),
+    ).rejects.toThrow(/cross-sandbox reference: Auction.currentLeaderId/)
+    await expect(
+      prisma.auction.update({ where: { id: auction.id }, data: { winnerId: foreignUser.id } }),
+    ).rejects.toThrow(/cross-sandbox reference: Auction.winnerId/)
+    await expect(
+      prisma.ledgerEntry.create({
+        data: {
+          sandboxId: sandboxA,
+          userId: user.id,
+          auctionId: foreignAuction.id,
+          type: 'GRANT',
+          amount: 1,
+        },
+      }),
+    ).rejects.toThrow(/cross-sandbox reference: LedgerEntry.auctionId/)
+    await expect(
+      prisma.chatMessage.create({
+        data: {
+          sandboxId: sandboxA,
+          channel: 'TEAM',
+          teamId: foreignTeam.id,
+          userId: user.id,
+          body: 'hi',
+        },
+      }),
+    ).rejects.toThrow(/cross-sandbox reference: ChatMessage.teamId/)
   })
 
   it('MySQL rejects a chat message authored by a user of another sandbox', async () => {

@@ -27,32 +27,47 @@
         "allow": ["warn", "error"]
       }
     ],
-    "no-restricted-imports": [
+    "oxc/no-async-endpoint-handlers": "off",
+    "vitest/no-standalone-expect": [
       "error",
       {
-        "patterns": [
-          {
-            "group": ["**/db/client", "**/generated/prisma/client"],
-            "message": "Feature code must use the sandbox-scoped client (ScopedDb from db/scoped), not the base Prisma client."
-          }
-        ]
+        "additionalTestBlockFunctions": ["afterEach", "beforeEach"]
+      }
+    ],
+    "vitest/expect-expect": [
+      "error",
+      {
+        "assertFunctionNames": ["expect", "request.**.expect"]
       }
     ]
   },
   "ignorePatterns": ["**/dist/**", "**/node_modules/**", "**/coverage/**", "**/generated/**"],
   "overrides": [
     {
-      "files": [
-        "server/src/db/**",
-        "server/src/sandbox/**",
-        "server/src/jobs/**",
-        "server/src/scripts/**",
-        "server/src/test/**",
-        "server/src/index.ts",
-        "server/src/**/*.test.ts"
-      ],
+      "files": ["server/src/modules/**"],
       "rules": {
-        "no-restricted-imports": "off"
+        "no-restricted-imports": [
+          "error",
+          {
+            "patterns": [
+              {
+                "group": ["**/db/client"],
+                "message": "Feature code must use the sandbox-scoped client (ScopedDb from db/scoped), not the base Prisma client."
+              },
+              {
+                "group": ["**/generated/prisma/client"],
+                "importNames": ["PrismaClient"],
+                "message": "Feature code must not construct its own Prisma client."
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "files": ["client/src/components/ui/**"],
+      "rules": {
+        "react/only-export-components": "off"
       }
     }
   ]

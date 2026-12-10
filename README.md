@@ -53,15 +53,25 @@ Every visitor gets their own sandbox: a full, isolated copy of the app's data. I
 enforced in three layers, each covered by tests:
 
 1. **Schema:** every table except `Sandbox` has a required `sandboxId`. Relations between tenant
-   tables use composite foreign keys `(sandboxId, xId) → (sandboxId, id)`, so MySQL itself rejects
-   a row that points into another sandbox. A schema test fails if a new model or relation skips this.
+   tables use composite foreign keys `(sandboxId, xId) → (sandboxId, id)`, and optional references
+   are guarded by `BEFORE INSERT/UPDATE` triggers, so MySQL itself rejects any row that points into
+   another sandbox. A schema test fails if a new model, relation or reference skips this.
 2. **Data access:** feature code only receives a _scoped_ Prisma client
    ([`server/src/db/scoped.ts`](server/src/db/scoped.ts)), which ANDs `sandboxId` into every query,
-   stamps it onto every insert, refuses cross-sandbox filters and moves, and verifies optional
-   references. Raw SQL is not exposed. A lint rule stops feature code importing the base client.
+   stamps it onto every insert, and refuses cross-sandbox filters and moves. Raw SQL is not exposed.
+   A lint rule stops feature code importing the base client.
 3. **Integration tests:** two seeded sandboxes are created in a real MySQL database and every
    model is attacked from one side (reads by id, `OR` filters, bulk updates, smuggled creates,
    cross-sandbox foreign keys, deletion).
+
+## Bidding correctness
+
+Bids are all-or-nothing: a bid is the bidder's entire available balance, held until they win or
+are outbid. Each bid runs in a transaction using optimistic concurrency: it claims the auction with
+`UPDATE … WHERE version = ?` and the bidder's funds with `UPDATE … WHERE availableBalance = ?`, and
+retries on a lost race. Concurrency tests fire a dozen simultaneous bids at one auction (and one
+user's balance at two auctions) and check that exactly one consistent winner emerges and every
+balance still reconciles with the ledger; removing either guard makes those tests fail.
 
 Seed data is generated relative to the moment a sandbox is created, never from hard-coded dates.
 The generator replays a simulated bidding history under the real all-or-nothing rule, so every

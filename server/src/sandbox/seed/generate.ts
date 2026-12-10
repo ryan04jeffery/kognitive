@@ -524,7 +524,7 @@ function makeAuction(
     title: item.title,
     description: item.description,
     category: item.category,
-    imageUrl: `/items/${item.slug}.jpg`,
+    imageUrl: null, // seeded items use generated category artwork in the UI
     marketValue: item.marketValue,
     startingBid: Math.max(10, Math.round((item.marketValue * 0.3) / 10) * 10),
     startsAt: timing.startsAt,
