@@ -19,11 +19,21 @@ test('a visitor gets their own sandbox and can browse live auctions', async ({ p
 
 test('a bidder can bid on their own team’s lots, and only those', async ({ page }) => {
   await startDemoAs(page, /Alice Martin/)
-  // A lot for Alice's team that she isn't already leading (the seed history is random).
-  await page
-    .locator('a[href*="/auctions/"]:not(:has-text("You’re leading"))', { hasText: 'your team' })
-    .first()
-    .click()
+  await expect(page.getByRole('heading', { name: 'Auctions', level: 1 })).toBeVisible()
+
+  // The seed history is random, so find a bidder with a team lot they aren't already leading.
+  const biddable = page.locator('a[href*="/auctions/"]:not(:has-text("You’re leading"))', {
+    hasText: 'your team',
+  })
+  for (const next of [/Bruno Costa/, /Chloé Dubois/, /Dev Patel/, /Emma Wilson/]) {
+    await page.locator('a[href*="/auctions/"]').first().waitFor()
+    if ((await biddable.count()) > 0) break
+    await page.getByRole('button', { name: 'Demo controls' }).click()
+    await page.getByRole('menuitem', { name: 'Switch persona' }).hover()
+    await page.getByRole('menuitem', { name: next }).click()
+    await expect(page.getByRole('heading', { name: 'Auctions', level: 1 })).toBeVisible()
+  }
+  await biddable.first().click()
   await page.getByRole('button', { name: 'Place bid' }).click()
   await expect(page.getByText(/You’re the highest bidder at/)).toBeVisible()
 
