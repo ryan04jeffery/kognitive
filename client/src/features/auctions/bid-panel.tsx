@@ -1,20 +1,10 @@
-import type { AuctionDetail } from '@kognitive/shared'
-import { CircleCheck, Gavel, Info, Loader2 } from 'lucide-react'
-import { useState } from 'react'
+import { type AuctionDetail, bidIncrement } from '@kognitive/shared'
+import { CircleCheck, Coins, Info, Loader2 } from 'lucide-react'
+import { useId, useState } from 'react'
 import { toast } from 'sonner'
 import { Countdown } from '@/components/app/auction-status'
 import { KogAmount } from '@/components/app/kog-amount'
 import { UserAvatar } from '@/components/app/user-avatar'
-import {
-  AlertDialog,
-  AlertDialogAction,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-} from '@/components/ui/alert-dialog'
 import { Button } from '@/components/ui/button'
 import { useSignedInSession } from '@/features/session/session'
 import { ApiError } from '@/lib/api'
@@ -25,23 +15,10 @@ import { usePlaceBid } from './queries'
 
 export function BidPanel({ auction }: { auction: AuctionDetail }) {
   const { me } = useSignedInSession()
-  const [confirming, setConfirming] = useState(false)
   const placeBid = usePlaceBid(auction.id)
   const eligibility = bidEligibility(auction, me)
   // While live the leader holds the item; once ended (including admin reassignment) the winner does.
   const holder = auction.status === 'ENDED' ? (auction.winner ?? auction.leader) : auction.leader
-
-  const submit = (amount: number) => {
-    placeBid.mutate(amount, {
-      onSuccess: () => toast.success('You’re the highest bidder!', { description: auction.title }),
-      onError: (error) =>
-        toast.error('Bid not placed', {
-          description:
-            error instanceof ApiError ? error.message : 'Something went wrong. Try again.',
-        }),
-      onSettled: () => setConfirming(false),
-    })
-  }
 
   return (
     <section aria-labelledby="bid-heading" className="rounded-xl border bg-card p-5 shadow-sm">
@@ -84,17 +61,30 @@ export function BidPanel({ auction }: { auction: AuctionDetail }) {
         )}
       </div>
 
-      <div className="mt-5">
+      <div className="mt-5 border-t pt-5">
         {eligibility.canBid ? (
-          <>
-            <Button size="lg" className="h-12 w-full text-base" onClick={() => setConfirming(true)}>
-              <Gavel className="size-5" />
-              Bid all {formatAmount(eligibility.amount)} KogBucks
-            </Button>
-            <p className="mt-2 text-center text-xs text-muted-foreground">
-              All-or-nothing: every bid is your entire available balance.
-            </p>
-          </>
+          <BidForm
+            // A new price (someone else bid) resets the suggestion to the new minimum.
+            key={eligibility.minimum}
+            minimum={eligibility.minimum}
+            maximum={eligibility.maximum}
+            pending={placeBid.isPending}
+            onBid={(amount) =>
+              placeBid.mutate(amount, {
+                onSuccess: () =>
+                  toast.success(`You’re the highest bidder at ${formatAmount(amount)}`, {
+                    description: auction.title,
+                  }),
+                onError: (error) =>
+                  toast.error('Bid not placed', {
+                    description:
+                      error instanceof ApiError
+                        ? error.message
+                        : 'Something went wrong. Try again.',
+                  }),
+              })
+            }
+          />
         ) : (
           <p
             className={cn(
@@ -113,37 +103,96 @@ export function BidPanel({ auction }: { auction: AuctionDetail }) {
           </p>
         )}
       </div>
-
-      {eligibility.canBid && (
-        <AlertDialog
-          open={confirming}
-          onOpenChange={(open) => !placeBid.isPending && setConfirming(open)}
-        >
-          <AlertDialogContent>
-            <AlertDialogHeader>
-              <AlertDialogTitle>Bid {formatAmount(eligibility.amount)} KogBucks?</AlertDialogTitle>
-              <AlertDialogDescription>
-                This commits your <strong>entire available balance</strong> to {auction.title}. The
-                KogBucks are held while you lead. If someone outbids you, they’re released back to
-                you straight away. If you win, they’re spent.
-              </AlertDialogDescription>
-            </AlertDialogHeader>
-            <AlertDialogFooter>
-              <AlertDialogCancel disabled={placeBid.isPending}>Cancel</AlertDialogCancel>
-              <AlertDialogAction
-                disabled={placeBid.isPending}
-                onClick={(event) => {
-                  event.preventDefault() // keep the dialog open until the request finishes
-                  submit(eligibility.amount)
-                }}
-              >
-                {placeBid.isPending && <Loader2 className="size-4 animate-spin" />}
-                Confirm bid
-              </AlertDialogAction>
-            </AlertDialogFooter>
-          </AlertDialogContent>
-        </AlertDialog>
-      )}
     </section>
+  )
+}
+
+/** Quick picks: the minimum, then a couple of bigger steps, all within what the bidder has. */
+function suggestions(minimum: number, maximum: number) {
+  const step = bidIncrement(minimum)
+  return [...new Set([minimum, minimum + 2 * step, minimum + 5 * step])].filter(
+    (amount) => amount <= maximum,
+  )
+}
+
+function BidForm({
+  minimum,
+  maximum,
+  pending,
+  onBid,
+}: {
+  minimum: number
+  maximum: number
+  pending: boolean
+  onBid: (amount: number) => void
+}) {
+  const inputId = useId()
+  const hintId = useId()
+  const [draft, setDraft] = useState(String(minimum))
+  const amount = Number(draft)
+  const error =
+    draft.trim() === '' || !Number.isInteger(amount)
+      ? 'Enter a whole number of KogBucks.'
+      : amount < minimum
+        ? `The minimum bid is ${formatAmount(minimum)}.`
+        : amount > maximum
+          ? `You have ${formatAmount(maximum)} available.`
+          : null
+
+  return (
+    <form
+      onSubmit={(event) => {
+        event.preventDefault()
+        if (!error && !pending) onBid(amount)
+      }}
+    >
+      <label htmlFor={inputId} className="text-sm font-medium">
+        Your bid
+      </label>
+      <div className="mt-2 flex gap-2">
+        <div className="relative flex-1">
+          <Coins
+            aria-hidden
+            className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-amber-500"
+          />
+          <input
+            id={inputId}
+            inputMode="numeric"
+            autoComplete="off"
+            value={draft}
+            onChange={(event) => setDraft(event.target.value.replace(/[^\d]/g, ''))}
+            aria-invalid={error ? true : undefined}
+            aria-describedby={hintId}
+            className="tabular h-12 w-full rounded-md border border-input bg-background pr-3 pl-9 text-lg font-semibold outline-none focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/30 aria-invalid:border-destructive"
+          />
+        </div>
+        <Button type="submit" size="lg" className="h-12 px-6" disabled={!!error || pending}>
+          {pending && <Loader2 className="animate-spin" />}
+          Place bid
+        </Button>
+      </div>
+      <p
+        id={hintId}
+        className={cn('mt-2 text-xs', error ? 'text-destructive' : 'text-muted-foreground')}
+      >
+        {error ??
+          `Minimum ${formatAmount(minimum)} · you have ${formatAmount(maximum)} available. Your bid is held while you lead and comes back if you’re outbid.`}
+      </p>
+      <div className="mt-3 flex flex-wrap gap-2" aria-label="Quick amounts" role="group">
+        {suggestions(minimum, maximum).map((value) => (
+          <Button
+            key={value}
+            type="button"
+            variant="outline"
+            size="sm"
+            className="tabular"
+            aria-pressed={amount === value}
+            onClick={() => setDraft(String(value))}
+          >
+            {formatAmount(value)}
+          </Button>
+        ))}
+      </div>
+    </form>
   )
 }

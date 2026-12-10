@@ -17,8 +17,8 @@ afterEach(async () => {
 })
 afterAll(() => prisma.$disconnect())
 
-const bid = (userId: string, auctionId: string, expectedAmount: number) =>
-  placeBid(s.db, { auctionId, userId, expectedAmount })
+const bid = (userId: string, auctionId: string, amount: number) =>
+  placeBid(s.db, { auctionId, userId, amount })
 
 const codeOf = async (promise: Promise<unknown>) => {
   const error = await promise.then(
@@ -29,45 +29,57 @@ const codeOf = async (promise: Promise<unknown>) => {
   return error.code
 }
 
-describe('all-or-nothing bidding rules', () => {
-  it('bids the entire available balance and holds it', async () => {
+describe('bidding rules', () => {
+  it('holds only the amount bid, leaving the rest available', async () => {
     const alice = await s.bidder(500)
     const auction = await s.liveAuction()
 
-    const { response } = await bid(alice.id, auction.id, 500)
+    const { response } = await bid(alice.id, auction.id, 120)
 
-    expect(response.bid).toMatchObject({ amount: 500, status: 'LEADING' })
+    expect(response.bid).toMatchObject({ amount: 120, status: 'LEADING' })
     expect(response.auction).toMatchObject({
-      currentBid: 500,
+      currentBid: 120,
       bidCount: 1,
       leader: { id: alice.id },
     })
-    expect(response.balance).toEqual({ availableBalance: 0, heldBalance: 500 })
+    expect(response.balance).toEqual({ availableBalance: 380, heldBalance: 120 })
     expect(await s.db.user.findUniqueOrThrow({ where: { id: alice.id } })).toMatchObject({
-      availableBalance: 0,
-      heldBalance: 500,
+      availableBalance: 380,
+      heldBalance: 120,
     })
+  })
+
+  it('lets one bidder lead several auctions at once from the same balance', async () => {
+    const alice = await s.bidder(500)
+    const [first, second] = [await s.liveAuction(), await s.liveAuction()]
+    await bid(alice.id, first.id, 200)
+    const { response } = await bid(alice.id, second.id, 300)
+    expect(response.balance).toEqual({ availableBalance: 0, heldBalance: 500 })
   })
 
   it('releases the previous leader’s hold when they are outbid, and notifies them', async () => {
     const alice = await s.bidder(500, 'Alice')
     const bruno = await s.bidder(800, 'Bruno')
     const auction = await s.liveAuction()
-    await bid(alice.id, auction.id, 500)
+    await bid(alice.id, auction.id, 300)
 
-    const outcome = await bid(bruno.id, auction.id, 800)
+    const outcome = await bid(bruno.id, auction.id, 450)
 
     expect(await s.db.user.findUniqueOrThrow({ where: { id: alice.id } })).toMatchObject({
       availableBalance: 500,
       heldBalance: 0,
+    })
+    expect(await s.db.user.findUniqueOrThrow({ where: { id: bruno.id } })).toMatchObject({
+      availableBalance: 350,
+      heldBalance: 450,
     })
     const bids = await s.db.bid.findMany({
       where: { auctionId: auction.id },
       orderBy: { amount: 'asc' },
     })
     expect(bids.map((b) => [b.amount, b.status])).toEqual([
-      [500, 'OUTBID'],
-      [800, 'LEADING'],
+      [300, 'OUTBID'],
+      [450, 'LEADING'],
     ])
 
     const { bus, events } = createRecordingBus()
@@ -80,46 +92,40 @@ describe('all-or-nothing bidding rules', () => {
     ])
     expect(events[2]).toMatchObject({
       room: `sbx:${s.sandboxId}:user:${alice.id}`,
-      payload: { released: 500, newAmount: 800, by: { displayName: 'Bruno' } },
+      payload: { released: 300, newAmount: 450, by: { displayName: 'Bruno' } },
     })
   })
 
-  it('rejects a bid that does not beat the current bid', async () => {
-    const alice = await s.bidder(500)
-    const bruno = await s.bidder(500)
-    const auction = await s.liveAuction()
-    await bid(alice.id, auction.id, 500)
-    expect(await codeOf(bid(bruno.id, auction.id, 500))).toBe('NOT_HIGHER_THAN_CURRENT')
-  })
-
-  it('rejects a balance below the starting bid', async () => {
-    const alice = await s.bidder(50)
+  it('needs at least the starting bid, then the current bid plus the step', async () => {
+    const alice = await s.bidder(1000)
+    const bruno = await s.bidder(1000)
     const auction = await s.liveAuction({ startingBid: 100 })
-    expect(await codeOf(bid(alice.id, auction.id, 50))).toBe('BELOW_STARTING_BID')
+
+    expect(await codeOf(bid(alice.id, auction.id, 99))).toBe('BID_TOO_LOW')
+    await bid(alice.id, auction.id, 100)
+
+    // At 100 the step is 10, so 109 is too low and 110 is enough.
+    expect(await codeOf(bid(bruno.id, auction.id, 100))).toBe('BID_TOO_LOW')
+    expect(await codeOf(bid(bruno.id, auction.id, 109))).toBe('BID_TOO_LOW')
+    const { response } = await bid(bruno.id, auction.id, 110)
+    expect(response.auction.currentBid).toBe(110)
   })
 
-  it('refuses when the balance changed since the client last saw it', async () => {
-    const alice = await s.bidder(500)
-    const auction = await s.liveAuction()
-    expect(await codeOf(bid(alice.id, auction.id, 400))).toBe('BALANCE_CHANGED')
-  })
-
-  it('refuses users with nothing available (their funds are all held)', async () => {
+  it('refuses a bid larger than the bidder’s available balance', async () => {
     const alice = await s.bidder(500)
     const [first, second] = [await s.liveAuction(), await s.liveAuction()]
-    await bid(alice.id, first.id, 500)
-    expect(await codeOf(bid(alice.id, second.id, 500))).toBe('NO_BALANCE')
+    expect(await codeOf(bid(alice.id, first.id, 501))).toBe('INSUFFICIENT_FUNDS')
+
+    // Held funds don't count: 400 of the 500 is tied up in the first auction.
+    await bid(alice.id, first.id, 400)
+    expect(await codeOf(bid(alice.id, second.id, 200))).toBe('INSUFFICIENT_FUNDS')
   })
 
   it('does not let the leader outbid themselves', async () => {
     const alice = await s.bidder(500)
     const auction = await s.liveAuction()
-    await bid(alice.id, auction.id, 500)
-    await s.db.user.update({ where: { id: alice.id }, data: { availableBalance: 900 } })
-    await s.db.ledgerEntry.create({
-      data: { sandboxId: s.sandboxId, userId: alice.id, type: 'GRANT', amount: 900 },
-    })
-    expect(await codeOf(bid(alice.id, auction.id, 900))).toBe('ALREADY_LEADING')
+    await bid(alice.id, auction.id, 100)
+    expect(await codeOf(bid(alice.id, auction.id, 300))).toBe('ALREADY_LEADING')
   })
 
   it('does not let admins bid', async () => {
@@ -160,7 +166,7 @@ describe('concurrent bidding', () => {
       expect(succeeded.length).toBeGreaterThanOrEqual(1)
       for (const failure of failures) {
         expect(failure).toBeInstanceOf(BidError)
-        expect(['NOT_HIGHER_THAN_CURRENT', 'CONFLICT']).toContain((failure as BidError).code)
+        expect(['BID_TOO_LOW', 'CONFLICT']).toContain((failure as BidError).code)
       }
 
       const final = await s.db.auction.findUniqueOrThrow({ where: { id: auction.id } })
@@ -189,19 +195,20 @@ describe('concurrent bidding', () => {
     expect(await s.db.bid.count({ where: { auctionId: auction.id } })).toBe(1)
   })
 
-  it('does not let one user spend the same balance on two auctions at once', async () => {
+  it('does not let one user spend the same KogBucks on two auctions at once', async () => {
     const alice = await s.bidder(500)
     const [first, second] = [await s.liveAuction(), await s.liveAuction()]
 
+    // Each bid fits the balance on its own, but not both together.
     const results = await Promise.allSettled([
-      bid(alice.id, first.id, 500),
-      bid(alice.id, second.id, 500),
+      bid(alice.id, first.id, 300),
+      bid(alice.id, second.id, 300),
     ])
 
     expect(results.filter((r) => r.status === 'fulfilled')).toHaveLength(1)
     expect(await s.db.user.findUniqueOrThrow({ where: { id: alice.id } })).toMatchObject({
-      availableBalance: 0,
-      heldBalance: 500,
+      availableBalance: 200,
+      heldBalance: 300,
     })
     expect(await s.db.bid.count({ where: { userId: alice.id } })).toBe(1)
   })

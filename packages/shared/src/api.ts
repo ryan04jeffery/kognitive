@@ -127,13 +127,9 @@ export type ListAuctionsQuery = z.input<typeof listAuctionsQuerySchema>
 
 // ─────────────────────────────────────────────────────────────── bidding
 
-/**
- * All-or-nothing bids carry no amount of their own: the bid is the bidder's entire available
- * balance. The client sends the balance it showed the user so that, if the balance changed in
- * the meantime (e.g. funds were released), the server refuses instead of bidding a surprise amount.
- */
+/** The bidder picks the amount; see `minimumBid` in ./bidding for what's accepted. */
 export const placeBidRequestSchema = z.object({
-  expectedAmount: z.number().int().positive(),
+  amount: z.number().int().positive().max(10_000_000),
 })
 export type PlaceBidRequest = z.infer<typeof placeBidRequestSchema>
 
@@ -148,10 +144,8 @@ export const BID_ERROR_CODES = [
   'AUCTION_NOT_LIVE',
   'ADMIN_CANNOT_BID',
   'ALREADY_LEADING',
-  'NO_BALANCE',
-  'BELOW_STARTING_BID',
-  'NOT_HIGHER_THAN_CURRENT',
-  'BALANCE_CHANGED',
+  'BID_TOO_LOW',
+  'INSUFFICIENT_FUNDS',
   'CONFLICT',
 ] as const
 export type BidErrorCode = (typeof BID_ERROR_CODES)[number]

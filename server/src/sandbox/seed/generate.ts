@@ -1,4 +1,5 @@
 import { createId } from '@paralleldrive/cuid2'
+import { bidIncrement, minimumBid } from '@kognitive/shared'
 import type {
   Announcement,
   Auction,
@@ -35,9 +36,9 @@ import { createRandom, type Random } from './random'
  * Pure: no I/O, and the same `seed` + `now` produce the same content (only ids differ).
  *
  * Rather than writing plausible-looking rows directly, the generator replays a simulated history
- * in time order: allowances are granted, bids are placed under the real all-or-nothing rule
- * (a bid is the bidder's entire available balance and must beat the current bid), outbid holds are
- * released and winners' holds are captured when auctions end. Every balance on every user therefore
+ * in time order: allowances are granted, bids are placed under the real bidding rule (at least the
+ * minimum bid, at most the bidder's available balance), outbid holds are released and winners'
+ * holds are captured when auctions end. Every balance on every user therefore
  * matches the ledger exactly, the same way it will once the live bidding service is running.
  */
 
@@ -78,15 +79,14 @@ const UPCOMING_STARTS_IN_MINUTES = [20, 120, 360, 1440, 2880]
 const HISTORY_START = 15 * DAY
 /**
  * Everyone-gets-the-same allowances. The last one lands shortly before the visitor arrives so the
- * personas have KogBucks to bid with straight away (all-or-nothing bidding otherwise leaves most
- * users fully committed).
+ * personas have plenty of KogBucks to bid with straight away.
  */
 const ALLOWANCES = [
-  { ago: 8 * DAY, amount: 200 },
-  { ago: 3 * HOUR, amount: 700 },
+  { ago: 8 * DAY, amount: 300 },
+  { ago: 3 * HOUR, amount: 1000 },
 ]
 /** Opening grant range, in hundreds of KogBucks; same order of magnitude as item market values. */
-const OPENING_GRANT_HUNDREDS = [3, 9] as const
+const OPENING_GRANT_HUNDREDS = [6, 12] as const
 
 export function generateSandboxData({ sandboxId, kind, now, seed }: GenerateOptions): SeedData {
   const rnd = createRandom(seed)
@@ -302,12 +302,24 @@ function simulateHistory({
     const { auction } = event
 
     if (event.kind === 'bid') {
-      const floor = Math.max(auction.currentBid ?? 0, auction.startingBid - 1)
+      const minimum = minimumBid(auction)
+      // Each bidder values the item differently; nobody bids past what they think it's worth.
       const candidates = bidders.filter(
-        (u) => u.availableBalance > floor && u.id !== auction.currentLeaderId,
+        (u) =>
+          u.id !== auction.currentLeaderId &&
+          u.availableBalance >= minimum &&
+          auction.marketValue * 1.25 >= minimum,
       )
       if (candidates.length === 0) continue
       const bidder = rnd.pick(candidates)
+      const ceiling = Math.min(
+        bidder.availableBalance,
+        Math.round(auction.marketValue * (0.6 + rnd.int(0, 65) / 100)),
+      )
+      if (ceiling < minimum) continue
+      // Often a jump of several steps, otherwise the minimum.
+      const jump = rnd.chance(0.6) ? rnd.int(2, 10) * bidIncrement(minimum) : 0
+      const amount = Math.min(ceiling, minimum + jump)
 
       const previous = leadingBid.get(auction.id)
       if (previous) {
@@ -318,9 +330,7 @@ function simulateHistory({
         ledger(previousLeader, 'RELEASE', previous.amount, event.at, auction.id)
       }
 
-      // All-or-nothing: the bid is the bidder's entire available balance.
-      const amount = bidder.availableBalance
-      bidder.availableBalance = 0
+      bidder.availableBalance -= amount
       bidder.heldBalance += amount
       ledger(bidder, 'HOLD', amount, event.at, auction.id)
 

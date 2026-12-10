@@ -1,5 +1,23 @@
 import { describe, expect, it } from 'vitest'
-import { botsNeedingTopUp, chooseBotBid, type AuctionState, type BotState } from './bot-brain'
+import { minimumBid } from '@kognitive/shared'
+import {
+  botsNeedingTopUp,
+  chooseBotBid,
+  MAX_VALUE_MULTIPLE,
+  type AuctionState,
+  type BotState,
+} from './bot-brain'
+
+/** Small seeded PRNG so the property-style test is repeatable. */
+function mulberry(seed: number) {
+  let a = seed + 1
+  return () => {
+    a = (a + 0x6d2b79f5) | 0
+    let t = Math.imul(a ^ (a >>> 15), 1 | a)
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296
+  }
+}
 
 const now = new Date('2026-12-10T12:00:00Z')
 const inMinutes = (m: number) => new Date(now.getTime() + m * 60_000)
@@ -21,17 +39,34 @@ const auction = (over: Partial<AuctionState> = {}): AuctionState => ({
 const first = () => 0
 
 describe('chooseBotBid', () => {
-  it('bids the whole available balance (all-or-nothing)', () => {
-    expect(chooseBotBid([bot('b1', 300)], [auction()], now, first)).toEqual({
+  it('bids at least the minimum and never more than it has or the item is worth to it', () => {
+    for (let i = 0; i < 200; i++) {
+      const random = mulberry(i)
+      const current = 50 + Math.floor(random() * 400)
+      const choice = chooseBotBid([bot('b1', 350)], [auction({ currentBid: current })], now, random)
+      if (!choice) continue
+      expect(choice.amount).toBeGreaterThanOrEqual(
+        minimumBid({ currentBid: current, startingBid: 50 }),
+      )
+      expect(choice.amount).toBeLessThanOrEqual(350)
+      expect(choice.amount).toBeLessThanOrEqual(400 * MAX_VALUE_MULTIPLE)
+    }
+  })
+
+  it('opens at the starting bid when it doesn’t jump', () => {
+    const noJump = [0, 0.99, 0.99] // pick, worth, no jump
+    const random = () => noJump.shift() ?? 0
+    expect(chooseBotBid([bot('b1', 300)], [auction()], now, random)).toEqual({
       botId: 'b1',
       auctionId: 'a1',
-      amount: 300,
+      amount: 50,
     })
   })
 
-  it('only bids when the balance beats the current price and the starting bid', () => {
+  it('skips auctions it can’t afford or that have gone past the item’s value', () => {
     expect(chooseBotBid([bot('b1', 200)], [auction({ currentBid: 200 })], now, first)).toBeNull()
     expect(chooseBotBid([bot('b1', 40)], [auction()], now, first)).toBeNull()
+    expect(chooseBotBid([bot('b1', 5000)], [auction({ currentBid: 500 })], now, first)).toBeNull()
   })
 
   it('never outbids itself or bids in the last seconds', () => {

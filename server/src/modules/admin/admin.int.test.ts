@@ -71,7 +71,7 @@ const unsoldAuction = () =>
 const wonAuction = async (balance = 300) => {
   const bidder = await s.bidder(balance, 'Winner')
   const auction = await s.liveAuction({ startingBid: 50 })
-  await placeBid(s.db, { auctionId: auction.id, userId: bidder.id, expectedAmount: balance })
+  await placeBid(s.db, { auctionId: auction.id, userId: bidder.id, amount: balance })
   await settleAuction(s.db, auction.id, new Date(Date.now() + 60 * MINUTE))
   const order = await s.db.order.findFirstOrThrow({ where: { auctionId: auction.id } })
   return { bidder, auction, order }
@@ -146,7 +146,7 @@ describe('admin auctions', () => {
   it('locks the start time and starting bid once bidding has begun', async () => {
     const auction = await s.liveAuction({ startingBid: 20 })
     const bidder = await s.bidder(100)
-    await placeBid(s.db, { auctionId: auction.id, userId: bidder.id, expectedAmount: 100 })
+    await placeBid(s.db, { auctionId: auction.id, userId: bidder.id, amount: 100 })
 
     const res = await admin().patch(`/admin/auctions/${auction.id}`, { startingBid: 5 })
     expect(res.status).toBe(409)
@@ -410,8 +410,8 @@ describe('analytics', () => {
     const alice = await s.bidder(300, 'Alice', red.id)
     const bruno = await s.bidder(200, 'Bruno')
     const auction = await s.liveAuction({ startingBid: 10 })
-    await placeBid(s.db, { auctionId: auction.id, userId: bruno.id, expectedAmount: 200 })
-    await placeBid(s.db, { auctionId: auction.id, userId: alice.id, expectedAmount: 300 })
+    await placeBid(s.db, { auctionId: auction.id, userId: bruno.id, amount: 200 })
+    await placeBid(s.db, { auctionId: auction.id, userId: alice.id, amount: 300 })
     await settleAuction(s.db, auction.id, new Date(Date.now() + 60 * MINUTE))
     await unsoldAuction()
     await s.upcomingAuction()

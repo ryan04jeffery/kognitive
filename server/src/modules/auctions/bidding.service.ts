@@ -1,4 +1,9 @@
-import type { BidErrorCode, OutbidNotice, PlaceBidResponse } from '@kognitive/shared'
+import {
+  type BidErrorCode,
+  minimumBid,
+  type OutbidNotice,
+  type PlaceBidResponse,
+} from '@kognitive/shared'
 import type { ScopedDb, ScopedTx } from '../../db/scoped'
 import { AppError, notFound, unauthorized } from '../../http/errors'
 import type { RealtimeBus } from '../../realtime/bus'
@@ -6,21 +11,22 @@ import { toUserRef } from '../users/users.serialize'
 import { auctionCoreInclude, bidInclude, toAuctionCore, toBidView } from './auctions.serialize'
 
 /**
- * All-or-nothing bidding.
+ * Placing a bid.
  *
- * Rules: a bid is the bidder's entire available balance; it must be at least the starting bid and
- * strictly higher than the current bid; the auction must be live; admins cannot bid; the leader
- * cannot outbid themselves. The bidder's funds move from available to held. The previous leader's
- * hold is released back to their available balance.
+ * Rules: the bidder chooses the amount. It must be at least the auction's minimum bid (the
+ * starting bid, then the current bid plus a step; see `minimumBid`) and no more than the bidder's
+ * available balance. The auction must be live, admins cannot bid, and the leader cannot outbid
+ * themselves. The bid amount moves from the bidder's available balance to held, and the previous
+ * leader's hold is released back to them.
  *
  * Concurrency (optimistic): validation reads happen first, then two conditional writes claim the
  * state they were validated against:
  *   1. the auction, `WHERE version = <read version>`, so two bids on the same auction cannot both
  *      win: the second one's UPDATE waits on the row lock, then matches zero rows;
- *   2. the bidder, `WHERE availableBalance = <amount>`, so one user cannot spend the same
+ *   2. the bidder, `WHERE availableBalance >= amount`, so one user cannot spend the same
  *      KogBucks on two auctions at once.
  * If either claim fails, the transaction rolls back and is retried against fresh state; a retry
- * usually turns into a precise error such as NOT_HIGHER_THAN_CURRENT.
+ * usually turns into a precise error such as BID_TOO_LOW.
  */
 
 const MAX_ATTEMPTS = 3
@@ -43,7 +49,7 @@ const isRetryableDbError = (error: unknown) =>
 export interface PlaceBidInput {
   auctionId: string
   userId: string
-  expectedAmount: number
+  amount: number
   now?: Date
 }
 
@@ -91,29 +97,22 @@ async function attemptBid(
     throw new BidError(409, 'ALREADY_LEADING', 'You are already the highest bidder')
   }
 
-  const amount = user.availableBalance
-  if (amount <= 0) {
-    throw new BidError(409, 'NO_BALANCE', 'You have no available KogBucks to bid with')
-  }
-  if (amount !== input.expectedAmount) {
+  const { amount } = input
+  const minimum = minimumBid(auction)
+  if (amount < minimum) {
     throw new BidError(
       409,
-      'BALANCE_CHANGED',
-      `Your available balance changed to ${amount} KogBucks. Review it and bid again.`,
+      'BID_TOO_LOW',
+      auction.currentBid === null
+        ? `The starting bid is ${minimum} KogBucks`
+        : `Bid at least ${minimum} KogBucks to beat the current bid of ${auction.currentBid}`,
     )
   }
-  if (amount < auction.startingBid) {
+  if (amount > user.availableBalance) {
     throw new BidError(
       409,
-      'BELOW_STARTING_BID',
-      `Your balance (${amount}) is below the starting bid of ${auction.startingBid}`,
-    )
-  }
-  if (auction.currentBid !== null && amount <= auction.currentBid) {
-    throw new BidError(
-      409,
-      'NOT_HIGHER_THAN_CURRENT',
-      `Your balance (${amount}) does not beat the current bid of ${auction.currentBid}`,
+      'INSUFFICIENT_FUNDS',
+      `You have ${user.availableBalance} KogBucks available, which isn't enough for this bid`,
     )
   }
 
@@ -129,10 +128,10 @@ async function attemptBid(
   })
   if (claimed.count !== 1) throw new ConcurrencyConflict()
 
-  // 2. Hold the bidder's whole available balance, provided it has not changed since we read it.
+  // 2. Hold the bid amount, provided the bidder still has it available.
   const held = await tx.user.updateMany({
-    where: { id: user.id, availableBalance: amount },
-    data: { availableBalance: 0, heldBalance: { increment: amount } },
+    where: { id: user.id, availableBalance: { gte: amount } },
+    data: { availableBalance: { decrement: amount }, heldBalance: { increment: amount } },
   })
   if (held.count !== 1) throw new ConcurrencyConflict()
 
@@ -181,16 +180,16 @@ async function attemptBid(
   })
   await ledger(user.id, 'HOLD', amount)
 
-  const updated = await tx.auction.findUniqueOrThrow({
-    where: { id: auction.id },
-    include: auctionCoreInclude,
-  })
+  const [updated, bidder] = await Promise.all([
+    tx.auction.findUniqueOrThrow({ where: { id: auction.id }, include: auctionCoreInclude }),
+    tx.user.findUniqueOrThrow({ where: { id: user.id } }),
+  ])
 
   return {
     response: {
       auction: toAuctionCore(updated),
       bid: toBidView(bid),
-      balance: { availableBalance: 0, heldBalance: user.heldBalance + amount },
+      balance: { availableBalance: bidder.availableBalance, heldBalance: bidder.heldBalance },
     },
     outbid,
   }

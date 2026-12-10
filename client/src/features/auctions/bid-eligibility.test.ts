@@ -5,8 +5,14 @@ const me = { id: 'u1', role: 'USER' as const, availableBalance: 500, heldBalance
 const live = { status: 'LIVE' as const, currentBid: 300, startingBid: 100, leader: null }
 
 describe('bidEligibility', () => {
-  it('allows a bid of the entire available balance when it beats the current bid', () => {
-    expect(bidEligibility(live, me)).toEqual({ canBid: true, amount: 500 })
+  it('offers the range from the minimum bid up to the available balance', () => {
+    expect(bidEligibility(live, me)).toEqual({ canBid: true, minimum: 310, maximum: 500 })
+  })
+
+  it('starts the range at the starting bid when there are no bids yet', () => {
+    expect(bidEligibility({ ...live, currentBid: null }, { ...me, availableBalance: 100 })).toEqual(
+      { canBid: true, minimum: 100, maximum: 100 },
+    )
   })
 
   it.each([
@@ -18,26 +24,11 @@ describe('bidEligibility', () => {
       me,
       'leading',
     ],
-    ['no balance', live, { ...me, availableBalance: 0, heldBalance: 500 }, 'no-balance'],
-    ['equal to current bid', live, { ...me, availableBalance: 300 }, 'too-low'],
-    [
-      'below starting bid',
-      { ...live, currentBid: null },
-      { ...me, availableBalance: 99 },
-      'too-low',
-    ],
+    ['short of the minimum', live, { ...me, availableBalance: 309 }, 'too-low'],
+    ['everything is held', live, { ...me, availableBalance: 0, heldBalance: 500 }, 'too-low'],
   ])('refuses when %s', (_label, auction, user, reason) => {
     const result = bidEligibility(auction, user)
     expect(result.canBid).toBe(false)
     expect(result).toMatchObject({ reason })
-  })
-
-  it('accepts exactly the starting bid when there are no bids yet', () => {
-    expect(bidEligibility({ ...live, currentBid: null }, { ...me, availableBalance: 100 })).toEqual(
-      {
-        canBid: true,
-        amount: 100,
-      },
-    )
   })
 })

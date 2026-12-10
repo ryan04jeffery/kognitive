@@ -17,7 +17,7 @@ export const defaultBotTuning: BotTuning = { bidChance: 0.4, chatChance: 0.03, t
 
 /**
  * One round of bot activity for one sandbox. Bids go through the exact same placeBid path as
- * people, so every guarantee (all-or-nothing, holds, the ledger) applies to bots too.
+ * people, so every guarantee (the bidding rule, holds, the ledger) applies to bots too.
  */
 export async function runBotsForSandbox(
   db: ScopedDb,
@@ -71,7 +71,7 @@ export async function runBotsForSandbox(
         const outcome = await placeBid(db, {
           auctionId: choice.auctionId,
           userId: choice.botId,
-          expectedAmount: choice.amount,
+          amount: choice.amount,
         })
         publishBid(bus, sandboxId, choice.botId, outcome)
         bid = choice

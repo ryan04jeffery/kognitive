@@ -272,7 +272,7 @@ describe('bots', () => {
     const person = await s.bidder(200, 'Person')
     const auction = await s.liveAuction({ startingBid: 50 })
     const { placeBid } = await import('../modules/auctions/bidding.service')
-    await placeBid(s.db, { auctionId: auction.id, userId: person.id, expectedAmount: 200 })
+    await placeBid(s.db, { auctionId: auction.id, userId: person.id, amount: 200 })
 
     const { bus, events } = createRecordingBus()
     await runBotsForSandbox(s.db, bus, always)

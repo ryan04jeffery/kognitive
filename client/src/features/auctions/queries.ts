@@ -42,11 +42,11 @@ export function usePlaceBid(auctionId: string) {
   const { sandboxId, token } = useSignedInSession()
   const queryClient = useQueryClient()
   return useMutation({
-    mutationFn: (expectedAmount: number) =>
+    mutationFn: (amount: number) =>
       api<PlaceBidResponse>(sandboxPath(sandboxId, `/auctions/${auctionId}/bids`), {
         method: 'POST',
         token,
-        body: { expectedAmount },
+        body: { amount },
       }),
     onSuccess: ({ auction, bid, balance }) => {
       addBidToDetail(queryClient, sandboxId, auction, bid)

@@ -26,9 +26,9 @@ export function createAuctionsRouter(bus: RealtimeBus) {
   router.post('/:auctionId/bids', async (req, res) => {
     const { db, user, sandbox } = userCtx(res)
     const { auctionId } = idParam.parse(req.params)
-    const { expectedAmount } = placeBidRequestSchema.parse(req.body)
+    const { amount } = placeBidRequestSchema.parse(req.body)
 
-    const outcome = await placeBid(db, { auctionId, userId: user.id, expectedAmount })
+    const outcome = await placeBid(db, { auctionId, userId: user.id, amount })
     publishBid(bus, sandbox.id, user.id, outcome)
     res.status(201).json(outcome.response)
   })

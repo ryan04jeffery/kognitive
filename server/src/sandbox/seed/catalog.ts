@@ -233,14 +233,14 @@ export const DEMO_EMAIL_DOMAIN = 'kognitive.demo'
 
 export const GLOBAL_CHAT_LINES: readonly string[] = [
   'Anyone else eyeing the headphones? 👀',
-  'All-or-nothing bidding is brutal, I love it',
+  'Bidding wars on the last minute are brutal, I love it',
   'Who just outbid me?? 😤',
   'GG to whoever won the espresso machine',
   'Is the courier option worth it or is pickup faster?',
   'New items just dropped, check the upcoming tab',
   "I'm saving my KogBucks for the camera kit",
   'That auction is ending in a few minutes, last chance!',
-  'How do holds work again? My balance went to zero',
+  'How do holds work again? Half my balance is held',
   'Your balance is held while you lead and released if someone outbids you',
   'Nice, got my KogBucks back after being outbid',
   'The drone went for way more than I expected',
@@ -256,13 +256,13 @@ export const GLOBAL_CHAT_LINES: readonly string[] = [
   'Anyone want to trade a board game for the speaker?',
   'Countdown timers make this so stressful 😅',
   'Quantum Quokkas, where are you at?',
-  'I keep forgetting it’s my whole balance on every bid',
+  'Set myself a limit of 400 on the headphones, let’s see',
 ]
 
 export const TEAM_CHAT_LINES: readonly string[] = [
   'Let’s not bid against each other on the same item',
   'I’ll go for the monitor, you take the speaker?',
-  'My balance is held on the camera, can’t bid on anything else',
+  'Most of my balance is held on the camera right now',
   'Someone should grab the cooking class for the team',
   'Nice win! 🎉',
   'Who has the biggest balance right now?',
@@ -291,7 +291,7 @@ export const REJECTED_REVIEW_TEXT =
 export const ANNOUNCEMENTS = [
   {
     title: 'Welcome to Kognitive Auction',
-    body: 'Every bid commits your entire available KogBucks balance. If you are outbid, your funds are released straight back to you. Bid wisely!',
+    body: 'Bid as much as you like, up to your available KogBucks. While you lead, your bid is held. If you are outbid, it comes straight back to you. Good luck!',
   },
   {
     title: 'Allowance has landed',

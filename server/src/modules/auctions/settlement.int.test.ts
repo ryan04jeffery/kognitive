@@ -25,8 +25,8 @@ describe('settling auctions', () => {
     const alice = await s.bidder(300)
     const bruno = await s.bidder(700)
     const auction = await s.liveAuction({ endsInMs: 60_000 })
-    await placeBid(s.db, { auctionId: auction.id, userId: alice.id, expectedAmount: 300 })
-    await placeBid(s.db, { auctionId: auction.id, userId: bruno.id, expectedAmount: 700 })
+    await placeBid(s.db, { auctionId: auction.id, userId: alice.id, amount: 300 })
+    await placeBid(s.db, { auctionId: auction.id, userId: bruno.id, amount: 700 })
 
     const settlement = await settleAuction(s.db, auction.id, later(61_000))
 
@@ -70,7 +70,7 @@ describe('settling auctions', () => {
   it('does nothing before the end time and settles only once', async () => {
     const alice = await s.bidder(300)
     const auction = await s.liveAuction({ endsInMs: 60_000 })
-    await placeBid(s.db, { auctionId: auction.id, userId: alice.id, expectedAmount: 300 })
+    await placeBid(s.db, { auctionId: auction.id, userId: alice.id, amount: 300 })
 
     expect(await settleAuction(s.db, auction.id, later(30_000))).toBeNull()
     const results = await Promise.all([
@@ -87,7 +87,7 @@ describe('scheduler tick', () => {
     const alice = await s.bidder(300)
     const upcoming = await s.upcomingAuction(1000)
     const live = await s.liveAuction({ endsInMs: 1000 })
-    await placeBid(s.db, { auctionId: live.id, userId: alice.id, expectedAmount: 300 })
+    await placeBid(s.db, { auctionId: live.id, userId: alice.id, amount: 300 })
 
     const { bus, events } = createRecordingBus()
     // Other sandboxes may have due auctions too; only look at this sandbox's events.
