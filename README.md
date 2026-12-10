@@ -29,7 +29,7 @@ Requirements: Node 22+, Docker.
 ```bash
 cp .env.example .env
 npm install
-npm run db:up      # start MySQL in Docker (localhost:3306, root / kognitive)
+npm run db:up      # start MySQL in Docker (localhost:3307, root / kognitive)
 npm run dev        # server on :4000, client on :5173 (proxies /api and /socket.io)
 ```
 
