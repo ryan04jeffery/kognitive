@@ -9,3 +9,8 @@ coverage/
 *.log
 playwright-report/
 test-results/
+dist-ssr/
+*.local
+.vscode/*
+!.vscode/extensions.json
+.idea/
