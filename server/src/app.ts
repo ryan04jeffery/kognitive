@@ -4,7 +4,9 @@ import type { BasePrismaClient } from './db/client'
 import { errorHandler } from './http/errors'
 import { requireUser } from './modules/auth/auth.middleware'
 import { authRouter } from './modules/auth/auth.routes'
+import { createAnnouncementsRouter } from './modules/announcements/announcements.routes'
 import { createAuctionsRouter } from './modules/auctions/auctions.routes'
+import { createChatRouter } from './modules/chat/chat.routes'
 import type { RealtimeBus } from './realtime/bus'
 import { healthRouter } from './routes/health'
 import { sandboxContext } from './sandbox/sandbox.middleware'
@@ -35,6 +37,8 @@ export function createApp({ prisma, bus }: AppDeps) {
   sandboxApi.use(sandboxContext(prisma))
   sandboxApi.use('/', authRouter)
   sandboxApi.use('/auctions', requireUser, createAuctionsRouter(bus))
+  sandboxApi.use('/chat', requireUser, createChatRouter(bus))
+  sandboxApi.use('/announcements', requireUser, createAnnouncementsRouter(bus))
   app.use('/api/s/:sandboxId', sandboxApi)
 
   app.use('/api', (_req, res) => {

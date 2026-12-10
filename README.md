@@ -73,6 +73,16 @@ retries on a lost race. Concurrency tests fire a dozen simultaneous bids at one 
 user's balance at two auctions) and check that exactly one consistent winner emerges and every
 balance still reconciles with the ledger; removing either guard makes those tests fail.
 
+## Real-time
+
+Socket.IO connections authenticate with the tab's session token and join rooms namespaced by
+sandbox: `sbx:{id}:global` (bids, auction status, global chat, announcements),
+`sbx:{id}:team:{teamId}` (team chat) and `sbx:{id}:user:{userId}` (outbid / win notices and balance
+changes). Messages are sent over HTTP (validated, size-limited and rate-limited) and fanned out to
+the right room; chat history is stored and paged with a `(createdAt, id)` cursor. An integration
+test runs real socket clients against a live server to prove team messages reach only that team
+and nothing crosses between sandboxes.
+
 Seed data is generated relative to the moment a sandbox is created, never from hard-coded dates.
 The generator replays a simulated bidding history under the real all-or-nothing rule, so every
 user's balance matches their ledger exactly.

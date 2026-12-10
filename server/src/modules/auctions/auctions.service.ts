@@ -34,7 +34,9 @@ const sortOrder = (
 ): Prisma.AuctionOrderByWithRelationInput[] => {
   switch (sort) {
     case 'ending-soon':
-      // For finished auctions "ending soon" reads best as "most recently ended".
+      // The default sort means "what happens next": upcoming items by start time, finished ones
+      // most recently ended first, everything else by soonest end.
+      if (view === 'upcoming') return [{ startsAt: 'asc' }]
       return [{ endsAt: view === 'ended' ? 'desc' : 'asc' }]
     case 'highest-bid':
       return [{ currentBid: { sort: 'desc', nulls: 'last' } }, { endsAt: 'asc' }]

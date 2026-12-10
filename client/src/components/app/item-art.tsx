@@ -1,11 +1,27 @@
 import {
   Armchair,
+  BookOpen,
+  Camera,
+  Car,
+  ChefHat,
+  Coffee,
   Cpu,
+  Dices,
+  Disc3,
   Gamepad2,
+  Gift,
   GraduationCap,
   Headphones,
+  Keyboard,
+  Monitor,
+  Music,
   Package,
+  Plane,
+  Shirt,
+  Speaker,
+  Tablet,
   Ticket,
+  Watch,
   type LucideIcon,
 } from 'lucide-react'
 import { cn } from '@/lib/utils'
@@ -19,6 +35,28 @@ const categoryArt: Record<string, { icon: LucideIcon; color: string }> = {
   Experiences: { icon: Ticket, color: 'rose' },
   Campus: { icon: GraduationCap, color: 'emerald' },
 }
+
+/** More specific artwork for common items, matched on the title; the category icon is the fallback. */
+const keywordIcons: [RegExp, LucideIcon][] = [
+  [/headphone/i, Headphones],
+  [/speaker/i, Speaker],
+  [/turntable|vinyl/i, Disc3],
+  [/keyboard/i, Keyboard],
+  [/monitor/i, Monitor],
+  [/tablet/i, Tablet],
+  [/e-?reader|book(?!store)/i, BookOpen],
+  [/watch/i, Watch],
+  [/camera/i, Camera],
+  [/drone/i, Plane],
+  [/espresso|coffee/i, Coffee],
+  [/air fryer|cooking/i, ChefHat],
+  [/chair|desk/i, Armchair],
+  [/concert/i, Music],
+  [/parking/i, Car],
+  [/board game/i, Dices],
+  [/hoodie/i, Shirt],
+  [/gift card/i, Gift],
+]
 
 /**
  * Item image, or generated category artwork when there is no photo: a soft gradient with a large
@@ -43,7 +81,7 @@ export function ItemArt({
     )
   }
   const art = categoryArt[category] ?? { icon: Package, color: 'indigo' }
-  const Icon = art.icon
+  const Icon = keywordIcons.find(([pattern]) => pattern.test(title))?.[1] ?? art.icon
   return (
     <div
       role="img"
