@@ -1,17 +1,66 @@
 # Kognitive Auction
 
-A real-time team auction platform with per-visitor sandboxed demos.
+A real-time team auction platform where every bid is all-or-nothing, with a private, seeded
+sandbox for every visitor.
 
-> **Rebuild note:** This is a 2026 rebuild of a 2025–26 university team project whose original code was lost. It was recreated from my knowledge of the original, with AI assistance. A full list of improvements will be added here as the rebuild progresses.
+<!-- Replace with the Railway URL once deployed. -->
 
-🚧 Work in progress.
+**Live demo:** _deploying soon_
+
+![Tour of the demo: welcome screen, persona picker, live auctions, chat, admin dashboard and dark mode](docs/demo.gif)
+
+> **Rebuild note:** This is a 2026 rebuild of a 2025–26 university team project whose original
+> code was lost. It was recreated from my knowledge of the original, with AI assistance. It isn't an
+> exact copy: the idea is the same, and several parts are improved.
+
+### What's new in the rebuild
+
+- **A private sandbox for every visitor**, seeded with realistic data, so anyone can try it as the
+  admin and as bidders without affecting anyone else.
+- **Bidding that stays correct under concurrency:** simultaneous bids can't both win, and every
+  balance matches an append-only ledger.
+- **Everything live over WebSockets:** prices, outbid notices, team chat and announcements.
+- **Simulated bidders** and time controls, so there is always something happening.
+- **An admin dashboard** with live analytics, plus tools for unsold items, users, teams and reviews.
+- **Accessible, responsive and dark-mode ready**, checked with axe on every page.
+- **Tested and deployed like production:** unit, integration and end-to-end tests in CI, a Docker
+  image, and a strict content security policy.
 
 ## Tech stack
 
 - **Client:** React, Vite, TypeScript, Tailwind CSS, shadcn/ui, TanStack Query, Recharts
 - **Server:** Node.js, Express, TypeScript, Socket.IO, Zod
 - **Database:** MySQL via Prisma
-- **Tooling:** npm workspaces, Vitest, oxlint, Prettier, GitHub Actions
+- **Tooling:** npm workspaces, Vitest, Playwright + axe-core, oxlint, Prettier, GitHub Actions
+- **Deployment:** Docker, Railway
+
+## Architecture
+
+```mermaid
+flowchart LR
+  subgraph Browser
+    SPA["React SPA<br/>(TanStack Query)"]
+  end
+  subgraph Container["Docker container (one Railway service)"]
+    direction TB
+    EX["Express<br/>REST API + static client"]
+    IO["Socket.IO<br/>rooms per sandbox / team / user"]
+    JOBS["Jobs<br/>scheduler, bots, expiry sweep"]
+  end
+  DB[("MySQL<br/>every row tagged with sandboxId")]
+
+  SPA -- "HTTPS /api (session token)" --> EX
+  SPA <-- "WebSocket /socket.io" --> IO
+  EX -- "Prisma, scoped to the sandbox" --> DB
+  JOBS --> DB
+  EX -- "events" --> IO
+  JOBS -- "events" --> IO
+```
+
+The browser talks to one origin. Express serves the built client and the JSON API; Socket.IO shares
+the same HTTP server and pushes events into rooms. Feature code only ever gets a database client
+scoped to the current sandbox, and triggers in MySQL reject any row that points across sandboxes.
+Everything a client and server exchange is described once, as Zod schemas in `packages/shared`.
 
 ## Repository layout
 
@@ -19,7 +68,9 @@ A real-time team auction platform with per-visitor sandboxed demos.
 client/            React SPA
 server/            Express API + Socket.IO
 packages/shared/   Zod schemas and types shared by client and server
+e2e/               Playwright end-to-end tests (run against the production build)
 docker/            Local MySQL init scripts
+docs/              README assets
 ```
 
 ## Local development
@@ -39,6 +90,7 @@ npm run dev        # server on :4000, client on :5173 (proxies /api and /socket.
 | `npm run format`       | Prettier                            |
 | `npm run typecheck`    | `tsc` in every workspace            |
 | `npm test`             | Vitest (shared, server and client)  |
+| `npm run e2e`          | Playwright against the built app    |
 | `npm run build`        | Production build of server/client   |
 | `npm run db:migrate`   | Create/apply a Prisma migration     |
 | `npm run db:seed-demo` | Create a demo sandbox in the dev DB |
@@ -160,3 +212,67 @@ user's balance matches their ledger exactly.
 - **Bundle.** Every page is lazy-loaded, React sits in its own long-cached chunk, and the charts
   library loads only on the admin overview. A first visit downloads about 140 KB of compressed
   JavaScript.
+
+## Testing
+
+- **Unit and integration (Vitest):** run against a real MySQL database. They cover concurrent
+  bidding, ledger invariants, settlement, sandbox isolation (including real socket clients), the
+  admin tools, demo controls and the HTTP layer.
+- **End-to-end (Playwright):** drive the production build in Chromium, with the real CSP, cookies
+  and WebSockets. One test explores the demo as a bidder; another has the admin send an
+  announcement and checks that it reaches a bidder's tab live. Each test fails on any console error,
+  so a CSP violation can't slip through, and pages are scanned with axe for WCAG 2.1 AA issues.
+
+```bash
+npm run build
+E2E_DATABASE_URL=mysql://root:kognitive@localhost:3307/kognitive npm run e2e
+```
+
+CI runs lint, formatting, type checks, Vitest, the build, the e2e suite and a Docker build on every
+push.
+
+## Deployment
+
+The app ships as one Docker image: Express serves the API, the WebSocket server and the built
+client from the same origin. On start the container applies pending Prisma migrations, then starts
+the server. It runs as a non-root user.
+
+```bash
+docker build -t kognitive .
+docker run -p 4000:4000 \
+  -e DATABASE_URL=mysql://user:pass@host:3306/kognitive \
+  -e IP_HASH_SALT="$(openssl rand -hex 32)" \
+  -e HTTPS_ONLY=0 \
+  kognitive
+```
+
+### Railway
+
+`railway.json` builds the Dockerfile, health-checks `GET /api/health` (which also pings the
+database and returns 503 if it can't reach it) and runs a single replica. Socket rooms, rate limits
+and background jobs live in memory, so the app is designed for one instance.
+
+1. Create a project from this GitHub repo, then add a **MySQL** database to it.
+2. On the app service, set these variables:
+
+   | Variable       | Value                                              |
+   | -------------- | -------------------------------------------------- |
+   | `DATABASE_URL` | `${{MySQL.MYSQL_URL}}` (reference to the database) |
+   | `IP_HASH_SALT` | a long random string, e.g. `openssl rand -hex 32`  |
+   | `TRUST_PROXY`  | `1` (Railway's proxy sits in front of the app)     |
+   | `NODE_ENV`     | `production` (already set in the image)            |
+
+   `PORT` is provided by Railway. `HTTPS_ONLY` defaults to on in production, which adds HSTS and
+   `upgrade-insecure-requests`.
+
+3. Under **Networking**, generate a public domain.
+
+Secrets live only in Railway's variables. `.env` files are git-ignored and excluded from the Docker
+build context.
+
+### Security headers
+
+Helmet sets a strict content security policy: scripts, fonts and connections are limited to the
+site's own origin, there are no inline scripts (the theme is applied by a small external file) and
+the site can't be framed. Inline styles are allowed because Radix and Recharts position elements
+with style attributes.

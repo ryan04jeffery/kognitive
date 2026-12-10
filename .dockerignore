@@ -1,0 +1,17 @@
+# Keep the build context small and secrets out of the image.
+**/node_modules
+**/dist
+**/.env
+**/.env.*
+!.env.example
+.git
+.github
+.vscode
+.idea
+**/*.log
+coverage
+playwright-report
+test-results
+server/src/generated
+docs
+e2e

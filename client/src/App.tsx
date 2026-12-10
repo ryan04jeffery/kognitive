@@ -1,6 +1,7 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { useState } from 'react'
 import { createBrowserRouter, RouterProvider } from 'react-router'
+import { RouteLoading } from '@/components/app/route-loading'
 import { Toaster } from '@/components/ui/sonner'
 import { ApiError } from '@/lib/api'
 import { LandingPage } from '@/pages/landing-page'
@@ -12,6 +13,7 @@ const router = createBrowserRouter([
   {
     path: '/s/:sandboxId',
     lazy: async () => ({ Component: (await import('@/pages/sandbox-layout')).SandboxLayout }),
+    HydrateFallback: RouteLoading,
     children: [
       {
         index: true,
