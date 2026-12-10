@@ -154,6 +154,69 @@ export type CreateSessionResponse = z.infer<typeof createSessionResponseSchema>
 export const createSandboxRequestSchema = z.object({ kind: z.enum(['DEMO', 'BLANK']) })
 export const createSandboxResponseSchema = z.object({ sandboxId: z.string() })
 
+// ─────────────────────────────────────────────────────────────── chat & announcements
+
+export const CHAT_MESSAGE_MAX = 500
+export const ANNOUNCEMENT_TITLE_MAX = 120
+export const ANNOUNCEMENT_BODY_MAX = 1000
+export const CHAT_PAGE_SIZE = 50
+
+export const chatChannelSchema = z.enum(['global', 'team'])
+export type ChatChannel = z.infer<typeof chatChannelSchema>
+
+export const chatAuthorSchema = userRefSchema.extend({
+  role: roleSchema,
+  team: teamRefSchema.nullable(),
+})
+
+export const chatMessageSchema = z.object({
+  id: z.string(),
+  channel: chatChannelSchema,
+  teamId: z.string().nullable(),
+  body: z.string(),
+  createdAt: z.iso.datetime(),
+  author: chatAuthorSchema,
+})
+export type ChatMessage = z.infer<typeof chatMessageSchema>
+
+export const chatPageSchema = z.object({
+  /** Oldest first, so it can be rendered top-to-bottom. */
+  messages: z.array(chatMessageSchema),
+  /** Pass as `before` to fetch the previous page; null when there is no older history. */
+  nextCursor: z.string().nullable(),
+})
+export type ChatPage = z.infer<typeof chatPageSchema>
+
+export const chatHistoryQuerySchema = z.object({
+  before: z.string().max(40).optional(),
+  limit: z.coerce.number().int().min(1).max(CHAT_PAGE_SIZE).default(CHAT_PAGE_SIZE),
+})
+
+/** Trimmed, non-empty, and within the size limit. */
+const messageText = (max: number, label: string) =>
+  z
+    .string()
+    .trim()
+    .min(1, `${label} cannot be empty`)
+    .max(max, `${label} must be at most ${max} characters`)
+
+export const sendChatMessageSchema = z.object({ body: messageText(CHAT_MESSAGE_MAX, 'Message') })
+
+export const announcementSchema = z.object({
+  id: z.string(),
+  title: z.string(),
+  body: z.string(),
+  createdAt: z.iso.datetime(),
+  author: userRefSchema,
+})
+export type Announcement = z.infer<typeof announcementSchema>
+
+export const createAnnouncementSchema = z.object({
+  title: messageText(ANNOUNCEMENT_TITLE_MAX, 'Title'),
+  body: messageText(ANNOUNCEMENT_BODY_MAX, 'Message'),
+})
+export type CreateAnnouncement = z.infer<typeof createAnnouncementSchema>
+
 // ─────────────────────────────────────────────────────────────── errors
 
 export const apiErrorSchema = z.object({
@@ -184,6 +247,8 @@ export interface ServerToClientEvents {
   'balance:updated': (balance: Balance) => void
   outbid: (notice: OutbidNotice) => void
   'auction:won': (payload: { auctionId: string; auctionTitle: string; amount: number }) => void
+  'chat:message': (message: ChatMessage) => void
+  announcement: (announcement: Announcement) => void
 }
 
 // eslint-disable-next-line @typescript-eslint/no-empty-object-type

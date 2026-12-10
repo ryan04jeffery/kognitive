@@ -19,8 +19,15 @@ export async function createScenario(prisma: BasePrismaClient) {
     db,
     admin,
     /** A bidder with `balance` KogBucks granted (and recorded in the ledger). */
-    async bidder(balance: number, name = `Bidder ${createId().slice(0, 6)}`) {
-      return createBidder(db, balance, name)
+    async bidder(
+      balance: number,
+      name = `Bidder ${createId().slice(0, 6)}`,
+      teamId: string | null = null,
+    ) {
+      return createBidder(db, balance, name, teamId)
+    },
+    async team(name = `Team ${createId().slice(0, 6)}`) {
+      return db.team.create({ data: { sandboxId: db.$sandboxId, name, color: 'violet' } })
     },
     async liveAuction(options: { startingBid?: number; endsInMs?: number } = {}) {
       const now = Date.now()
@@ -46,13 +53,19 @@ export async function createScenario(prisma: BasePrismaClient) {
 
 export type Scenario = Awaited<ReturnType<typeof createScenario>>
 
-async function createBidder(db: ScopedDb, balance: number, displayName: string) {
+async function createBidder(
+  db: ScopedDb,
+  balance: number,
+  displayName: string,
+  teamId: string | null,
+) {
   const user = await db.user.create({
     data: {
       sandboxId: db.$sandboxId,
       email: `${createId()}@test.local`,
       displayName,
       role: 'USER',
+      teamId,
       availableBalance: balance,
       avatarColor: 'sky',
     },

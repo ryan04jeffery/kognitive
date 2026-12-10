@@ -134,7 +134,7 @@ export function AuctionsPage() {
             <SelectContent align="end">
               {AUCTION_SORTS.map((s) => (
                 <SelectItem key={s} value={s}>
-                  {SORT_LABELS[s]}
+                  {s === 'ending-soon' && view === 'upcoming' ? 'Starting soon' : SORT_LABELS[s]}
                 </SelectItem>
               ))}
             </SelectContent>

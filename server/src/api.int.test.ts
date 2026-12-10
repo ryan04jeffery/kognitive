@@ -101,6 +101,24 @@ describe('auctions API', () => {
     expect(ends).toEqual([...ends].sort())
   })
 
+  it('orders upcoming auctions by start time by default, and ended ones most recent first', async () => {
+    const { token } = await signIn(sandboxId, personas[1]!.id)
+    const list = async (view: string) =>
+      z
+        .array(auctionSummarySchema)
+        .parse(
+          (
+            await request(app)
+              .get(`/api/s/${sandboxId}/auctions?view=${view}`)
+              .set('Authorization', `Bearer ${token}`)
+          ).body,
+        )
+    const starts = (await list('upcoming')).map((a) => a.startsAt)
+    expect(starts).toEqual([...starts].sort())
+    const ends = (await list('ended')).map((a) => a.endsAt)
+    expect(ends).toEqual([...ends].sort().reverse())
+  })
+
   it('rejects invalid query parameters with a 400', async () => {
     const { token } = await signIn(sandboxId, personas[1]!.id)
     const res = await request(app)

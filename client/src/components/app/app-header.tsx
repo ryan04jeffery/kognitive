@@ -1,4 +1,4 @@
-import { ChevronDown, LogOut, Users } from 'lucide-react'
+import { ChevronDown, LogOut, MessagesSquare, Users } from 'lucide-react'
 import { Link, NavLink, useNavigate } from 'react-router'
 import { Button } from '@/components/ui/button'
 import {
@@ -10,6 +10,8 @@ import {
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
+import { AnnouncementsMenu } from '@/features/announcements/announcements-menu'
+import { useChatUi, useChatUiStore } from '@/features/chat/chat-ui-store'
 import type { ConnectionState } from '@/features/realtime/use-realtime'
 import { useSignedInSession } from '@/features/session/session'
 import { cn } from '@/lib/utils'
@@ -27,6 +29,8 @@ export function AppHeader({ connection }: { connection: ConnectionState }) {
   const { me, path, signOut } = useSignedInSession()
   const navigate = useNavigate()
   const status = connectionCopy[connection]
+  const chatUi = useChatUiStore()
+  const unreadChat = useChatUi((s) => s.unread.global + s.unread.team)
 
   const switchPersona = () => {
     signOut()
@@ -58,7 +62,7 @@ export function AppHeader({ connection }: { connection: ConnectionState }) {
           </NavLink>
         </nav>
 
-        <div className="ml-auto flex items-center gap-2 sm:gap-3">
+        <div className="ml-auto flex items-center gap-1 sm:gap-2">
           <Tooltip>
             <TooltipTrigger asChild>
               <span
@@ -100,6 +104,22 @@ export function AppHeader({ connection }: { connection: ConnectionState }) {
               </TooltipContent>
             </Tooltip>
           )}
+
+          <AnnouncementsMenu />
+          <Button
+            variant="ghost"
+            size="icon"
+            className="relative rounded-full"
+            onClick={() => chatUi.open()}
+            aria-label={`Open chat${unreadChat ? `, ${unreadChat} unread` : ''}`}
+          >
+            <MessagesSquare />
+            {unreadChat > 0 && (
+              <span className="tabular absolute -top-0.5 -right-0.5 min-w-4 rounded-full bg-primary px-1 text-[10px] leading-4 font-semibold text-primary-foreground ring-2 ring-background">
+                {unreadChat > 9 ? '9+' : unreadChat}
+              </span>
+            )}
+          </Button>
 
           <DropdownMenu>
             <DropdownMenuTrigger asChild>

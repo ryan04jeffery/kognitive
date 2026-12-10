@@ -1,6 +1,8 @@
-import { useEffect, useRef } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Outlet, useParams, useSearchParams } from 'react-router'
 import { AppHeader } from '@/components/app/app-header'
+import { ChatPanel } from '@/features/chat/chat-panel'
+import { ChatUiContext, createChatUiStore, type ChatUiStore } from '@/features/chat/chat-ui-store'
 import { useRealtime } from '@/features/realtime/use-realtime'
 import { useSession } from '@/features/session/session'
 import { SessionProvider } from '@/features/session/session-context'
@@ -51,13 +53,23 @@ function SignedInGate() {
 }
 
 function SignedInShell() {
-  const connection = useRealtime()
+  const [chatUi] = useState(createChatUiStore)
+  return (
+    <ChatUiContext.Provider value={chatUi}>
+      <Shell chatUi={chatUi} />
+    </ChatUiContext.Provider>
+  )
+}
+
+function Shell({ chatUi }: { chatUi: ChatUiStore }) {
+  const connection = useRealtime(chatUi)
   return (
     <div className="min-h-screen">
       <AppHeader connection={connection} />
       <main>
         <Outlet />
       </main>
+      <ChatPanel />
     </div>
   )
 }
