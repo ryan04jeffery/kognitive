@@ -1,3 +1,5 @@
+import { Stars } from '@/components/app/stars'
+import { UserAvatar } from '@/components/app/user-avatar'
 import { ArrowLeft, Star } from 'lucide-react'
 import { Link, useParams } from 'react-router'
 import { StatusBadge } from '@/components/app/auction-status'
@@ -118,11 +120,35 @@ export function AuctionDetailPage() {
               </div>
             ))}
           </dl>
+
+          {a.reviews.length > 0 && (
+            <section className="mt-8" aria-labelledby="reviews-heading">
+              <h2 id="reviews-heading" className="text-lg font-semibold">
+                Reviews from the winner
+              </h2>
+              <ul className="mt-3 space-y-3">
+                {a.reviews.map((r) => (
+                  <li key={r.id} className="rounded-xl border bg-card p-4">
+                    <div className="flex items-center justify-between gap-3">
+                      <span className="flex items-center gap-2 text-sm font-medium">
+                        <UserAvatar user={r.author} className="size-6" />
+                        {r.author.displayName}
+                      </span>
+                      <Stars rating={r.rating} />
+                    </div>
+                    <p className="mt-2 text-sm whitespace-pre-line text-muted-foreground">
+                      {r.body}
+                    </p>
+                  </li>
+                ))}
+              </ul>
+            </section>
+          )}
         </div>
 
         <aside className="space-y-6 lg:sticky lg:top-24 lg:self-start">
           <BidPanel auction={a} />
-          <BidHistory bids={a.bids} />
+          <BidHistory bids={a.bids} ended={a.status === 'ENDED'} />
         </aside>
       </div>
     </div>

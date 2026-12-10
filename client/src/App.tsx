@@ -24,6 +24,48 @@ const router = createBrowserRouter([
           Component: (await import('@/pages/auction-detail-page')).AuctionDetailPage,
         }),
       },
+      {
+        path: 'wins',
+        lazy: async () => ({ Component: (await import('@/pages/wins-page')).WinsPage }),
+      },
+      {
+        path: 'admin',
+        lazy: async () => ({ Component: (await import('@/pages/admin/admin-layout')).AdminLayout }),
+        children: [
+          {
+            index: true,
+            lazy: async () => ({
+              Component: (await import('@/pages/admin/overview-page')).OverviewPage,
+            }),
+          },
+          {
+            path: 'auctions',
+            lazy: async () => ({
+              Component: (await import('@/pages/admin/auctions-admin-page')).AuctionsAdminPage,
+            }),
+          },
+          {
+            path: 'unsold',
+            lazy: async () => ({
+              Component: (await import('@/pages/admin/unsold-page')).UnsoldPage,
+            }),
+          },
+          {
+            path: 'users',
+            lazy: async () => ({ Component: (await import('@/pages/admin/users-page')).UsersPage }),
+          },
+          {
+            path: 'teams',
+            lazy: async () => ({ Component: (await import('@/pages/admin/teams-page')).TeamsPage }),
+          },
+          {
+            path: 'reviews',
+            lazy: async () => ({
+              Component: (await import('@/pages/admin/reviews-page')).ReviewsPage,
+            }),
+          },
+        ],
+      },
     ],
   },
   { path: '*', element: <NotFoundPage /> },

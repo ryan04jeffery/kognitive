@@ -13,7 +13,7 @@ export class ApiError extends Error {
 }
 
 interface RequestOptions {
-  method?: 'GET' | 'POST' | 'PUT' | 'DELETE'
+  method?: 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE'
   body?: unknown
   token?: string | null
   signal?: AbortSignal
@@ -55,3 +55,10 @@ export async function api<T>(
 
 export const sandboxPath = (sandboxId: string, path = '') =>
   `/s/${encodeURIComponent(sandboxId)}${path}`
+
+/** Turns an API validation message (from z.prettifyError) into one readable line. */
+export const firstLine = (message: string) =>
+  message
+    .split('\n')
+    .map((l) => l.replace(/^✖\s*/, '').trim())
+    .find((l) => l && !l.startsWith('→')) ?? message

@@ -39,6 +39,12 @@
       {
         "assertFunctionNames": ["expect", "request.**.expect"]
       }
+    ],
+    "no-underscore-dangle": [
+      "warn",
+      {
+        "allow": ["_count", "_all", "_sum", "_avg", "_min", "_max"]
+      }
     ]
   },
   "ignorePatterns": ["**/dist/**", "**/node_modules/**", "**/coverage/**", "**/generated/**"],

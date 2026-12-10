@@ -28,6 +28,8 @@ export function BidPanel({ auction }: { auction: AuctionDetail }) {
   const [confirming, setConfirming] = useState(false)
   const placeBid = usePlaceBid(auction.id)
   const eligibility = bidEligibility(auction, me)
+  // While live the leader holds the item; once ended (including admin reassignment) the winner does.
+  const holder = auction.status === 'ENDED' ? (auction.winner ?? auction.leader) : auction.leader
 
   const submit = (amount: number) => {
     placeBid.mutate(amount, {
@@ -57,20 +59,26 @@ export function BidPanel({ auction }: { auction: AuctionDetail }) {
         <p className="text-sm text-muted-foreground">
           {auction.currentBid === null
             ? 'Starting bid'
-            : auction.status === 'ENDED'
-              ? 'Winning bid'
-              : 'Current bid'}
+            : auction.resolution === 'REASSIGNED'
+              ? 'Assigned for'
+              : auction.status === 'ENDED'
+                ? 'Winning bid'
+                : 'Current bid'}
         </p>
         <KogAmount
           value={auction.currentBid ?? auction.startingBid}
           className="text-4xl tracking-tight"
         />
-        {auction.leader && (
+        {holder && (
           <p className="mt-2 flex items-center gap-2 text-sm text-muted-foreground">
-            <UserAvatar user={auction.leader} size="xs" />
-            {auction.status === 'ENDED' ? 'Won by' : 'Leading:'}{' '}
+            <UserAvatar user={holder} size="xs" />
+            {auction.resolution === 'REASSIGNED'
+              ? 'Given by an admin to'
+              : auction.status === 'ENDED'
+                ? 'Won by'
+                : 'Leading:'}{' '}
             <span className="font-medium text-foreground">
-              {auction.leader.id === me.id ? 'You' : auction.leader.displayName}
+              {holder.id === me.id ? 'You' : holder.displayName}
             </span>
           </p>
         )}

@@ -54,3 +54,15 @@ export const initials = (name: string) =>
     .slice(0, 2)
     .map((part) => part.charAt(0).toUpperCase())
     .join('')
+
+/** ISO timestamp -> value for <input type="datetime-local"> in the browser's time zone. */
+export function toLocalInput(iso: string | Date) {
+  const d = new Date(iso)
+  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`
+}
+
+/** <input type="datetime-local"> value -> ISO timestamp (or null if blank / invalid). */
+export function fromLocalInput(value: string) {
+  const d = new Date(value)
+  return Number.isNaN(d.getTime()) ? null : d.toISOString()
+}
