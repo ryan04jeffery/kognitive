@@ -4,7 +4,6 @@ import { ArrowRight, ArrowUpRight, Loader2 } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { Link, useNavigate } from 'react-router'
 import { toast } from 'sonner'
-import { ItemArt } from '@/components/app/item-art'
 import { KogAmount } from '@/components/app/kog-amount'
 import { Logo } from '@/components/app/logo'
 import { ThemeToggle } from '@/components/app/theme-toggle'
@@ -231,12 +230,15 @@ function LotPreview() {
             Live · ends in 3m
           </span>
         </div>
-        <ItemArt
-          imageUrl={null}
-          category="Experiences"
-          title="Pair of concert tickets"
-          className="h-36"
-        />
+        <div className="flex h-40 items-center justify-center border-b bg-secondary bg-[radial-gradient(color-mix(in_oklch,var(--foreground)_14%,transparent)_1px,transparent_1.5px)] bg-[size:16px_16px]">
+          <img
+            src="/images/concert-tickets.webp"
+            alt="Two blue admission tickets"
+            width={634}
+            height={447}
+            className="h-32 w-auto -rotate-3 drop-shadow-[0_6px_10px_oklch(0.2_0.01_60/0.18)]"
+          />
+        </div>
         <div className="px-5 pt-4 pb-5">
           <p className="text-xs text-muted-foreground uppercase">Experiences</p>
           <p className="font-display text-xl font-bold tracking-[-0.01em]">
