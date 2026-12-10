@@ -19,7 +19,11 @@ test('a visitor gets their own sandbox and can browse live auctions', async ({ p
 
 test('a bidder can bid on their own team’s lots, and only those', async ({ page }) => {
   await startDemoAs(page, /Alice Martin/)
-  await page.locator('a[href*="/auctions/"]', { hasText: 'your team' }).first().click()
+  // A lot for Alice's team that she isn't already leading (the seed history is random).
+  await page
+    .locator('a[href*="/auctions/"]:not(:has-text("You’re leading"))', { hasText: 'your team' })
+    .first()
+    .click()
   await page.getByRole('button', { name: 'Place bid' }).click()
   await expect(page.getByText(/You’re the highest bidder at/)).toBeVisible()
 
