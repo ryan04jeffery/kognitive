@@ -20,7 +20,9 @@
     "test": "vitest run",
     "test:watch": "vitest",
     "db:up": "docker compose up -d mysql",
-    "db:down": "docker compose down"
+    "db:down": "docker compose down",
+    "db:migrate": "npm run db:migrate -w server",
+    "db:seed-demo": "npm run seed:demo -w server"
   },
   "devDependencies": {
     "concurrently": "^10.1.0",
@@ -28,5 +30,8 @@
     "prettier": "^3.10.2",
     "typescript": "^7.0.2",
     "vitest": "^5.1.2"
+  },
+  "overrides": {
+    "prisma": "7.10.1"
   }
 }
