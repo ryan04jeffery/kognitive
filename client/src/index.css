@@ -6,7 +6,8 @@
 
 /*
  * Design tokens (shadcn/ui convention). Brand: indigo primary on zinc neutrals.
- * OKLCH keeps perceived lightness consistent across hues; contrast pairs meet WCAG AA.
+ * OKLCH keeps perceived lightness consistent across hues. Every text/background pair used is
+ * checked to WCAG AA (4.5:1) in both modes; white text on live/success uses the *-foreground tokens.
  */
 :root {
   --radius: 0.75rem;
@@ -21,13 +22,15 @@
   --secondary: oklch(0.96 0.008 270);
   --secondary-foreground: oklch(0.27 0.03 270);
   --muted: oklch(0.96 0.006 270);
-  --muted-foreground: oklch(0.5 0.02 270);
+  --muted-foreground: oklch(0.48 0.02 270);
   --accent: oklch(0.95 0.025 275);
   --accent-foreground: oklch(0.35 0.15 275);
   --destructive: oklch(0.58 0.22 25);
-  --success: oklch(0.6 0.15 155);
+  --success: oklch(0.52 0.13 155);
+  --success-foreground: oklch(1 0 0);
   --warning: oklch(0.75 0.16 70);
-  --live: oklch(0.63 0.22 25);
+  --live: oklch(0.56 0.21 25);
+  --live-foreground: oklch(1 0 0);
   --border: oklch(0.92 0.006 270);
   --input: oklch(0.92 0.006 270);
   --ring: oklch(0.5 0.2 275);
@@ -49,9 +52,11 @@
   --accent: oklch(0.3 0.06 275);
   --accent-foreground: oklch(0.92 0.04 275);
   --destructive: oklch(0.65 0.2 25);
-  --success: oklch(0.7 0.15 155);
+  --success: oklch(0.72 0.15 155);
+  --success-foreground: oklch(0.16 0.015 270);
   --warning: oklch(0.8 0.15 70);
   --live: oklch(0.68 0.2 25);
+  --live-foreground: oklch(0.16 0.015 270);
   --border: oklch(1 0 0 / 10%);
   --input: oklch(1 0 0 / 15%);
   --ring: oklch(0.68 0.17 275);
@@ -79,8 +84,10 @@
   --color-accent-foreground: var(--accent-foreground);
   --color-destructive: var(--destructive);
   --color-success: var(--success);
+  --color-success-foreground: var(--success-foreground);
   --color-warning: var(--warning);
   --color-live: var(--live);
+  --color-live-foreground: var(--live-foreground);
   --color-border: var(--border);
   --color-input: var(--input);
   --color-ring: var(--ring);
@@ -97,5 +104,17 @@
   /* Tabular numbers so prices and countdowns do not jitter as digits change. */
   .tabular {
     font-variant-numeric: tabular-nums;
+  }
+}
+
+/* Respect the OS "reduce motion" setting everywhere: pulses, pings, slide-ins and chart growth. */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  ::before,
+  ::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
   }
 }

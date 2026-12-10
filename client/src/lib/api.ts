@@ -1,4 +1,4 @@
-import { apiErrorSchema } from '@kognitive/shared'
+import type { ApiError as ApiErrorBody } from '@kognitive/shared'
 import { syncServerTime } from './clock'
 
 /** An error response from the API, with its stable machine-readable code. */
@@ -17,6 +17,21 @@ interface RequestOptions {
   body?: unknown
   token?: string | null
   signal?: AbortSignal
+}
+
+/**
+ * Hand-written guard rather than the shared zod schema: this module is on the landing page's
+ * critical path, and keeping zod out of it saves a large chunk of first-load JavaScript.
+ */
+function isErrorBody(json: unknown): json is ApiErrorBody {
+  if (typeof json !== 'object' || json === null || !('error' in json)) return false
+  const error = (json as { error: unknown }).error
+  return (
+    typeof error === 'object' &&
+    error !== null &&
+    typeof (error as { code?: unknown }).code === 'string' &&
+    typeof (error as { message?: unknown }).message === 'string'
+  )
 }
 
 export async function api<T>(
@@ -45,9 +60,8 @@ export async function api<T>(
 
   const json: unknown = await res.json().catch(() => null)
   if (!res.ok) {
-    const parsed = apiErrorSchema.safeParse(json)
-    throw parsed.success
-      ? new ApiError(res.status, parsed.data.error.code, parsed.data.error.message)
+    throw isErrorBody(json)
+      ? new ApiError(res.status, json.error.code, json.error.message)
       : new ApiError(res.status, 'UNKNOWN', `Request failed (${res.status})`)
   }
   return json as T

@@ -38,7 +38,7 @@ export function AuctionCard({ auction }: { auction: AuctionSummary }) {
           className="absolute top-2.5 right-2.5"
         />
         {(leading || won) && (
-          <span className="absolute bottom-3 left-3 inline-flex items-center gap-1 rounded-full bg-success px-2.5 py-1 text-xs font-semibold text-white shadow-sm">
+          <span className="absolute bottom-3 left-3 inline-flex items-center gap-1 rounded-full bg-success px-2.5 py-1 text-xs font-semibold text-success-foreground shadow-sm">
             <Trophy className="size-3.5" /> {won ? 'You won' : 'You’re leading'}
           </span>
         )}
@@ -49,7 +49,7 @@ export function AuctionCard({ auction }: { auction: AuctionSummary }) {
           <p className="text-xs font-medium tracking-wide text-muted-foreground uppercase">
             {auction.category}
           </p>
-          <h3 className="mt-0.5 line-clamp-1 font-semibold">{auction.title}</h3>
+          <h2 className="mt-0.5 line-clamp-1 font-semibold">{auction.title}</h2>
         </div>
 
         <div className="mt-auto flex items-end justify-between gap-2">

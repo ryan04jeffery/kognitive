@@ -9,10 +9,12 @@ type StatusFields = Pick<AuctionCore, 'status' | 'resolution' | 'startsAt' | 'en
 export function StatusBadge({ auction, className }: { auction: StatusFields; className?: string }) {
   if (auction.status === 'LIVE') {
     return (
-      <Badge className={cn('gap-1.5 bg-live text-white shadow-sm hover:bg-live', className)}>
+      <Badge
+        className={cn('gap-1.5 bg-live text-live-foreground shadow-sm hover:bg-live', className)}
+      >
         <span className="relative flex size-1.5">
-          <span className="absolute inline-flex size-full animate-ping rounded-full bg-white opacity-75" />
-          <span className="relative inline-flex size-1.5 rounded-full bg-white" />
+          <span className="absolute inline-flex size-full rounded-full bg-live-foreground opacity-75 motion-safe:animate-ping" />
+          <span className="relative inline-flex size-1.5 rounded-full bg-live-foreground" />
         </span>
         Live
       </Badge>
@@ -20,7 +22,10 @@ export function StatusBadge({ auction, className }: { auction: StatusFields; cla
   }
   if (auction.status === 'UPCOMING') {
     return (
-      <Badge variant="secondary" className={cn('bg-white/90 text-foreground shadow-sm', className)}>
+      <Badge
+        variant="secondary"
+        className={cn('bg-background/90 text-foreground shadow-sm', className)}
+      >
         Upcoming
       </Badge>
     )

@@ -144,3 +144,19 @@ The charts follow a few fixed rules:
 Seed data is generated relative to the moment a sandbox is created, never from hard-coded dates.
 The generator replays a simulated bidding history under the real all-or-nothing rule, so every
 user's balance matches their ledger exactly.
+
+## Accessibility, dark mode and performance
+
+- **Checked with axe.** Every page passes axe-core's WCAG 2.1 AA rules in both light and dark mode:
+  landing, persona picker, auctions, auction detail, wins, chat and all six admin pages.
+- **Keyboard and screen readers.** A "Skip to content" link, one heading outline per page, labelled
+  segmented controls for filters, and a focusable chat log.
+- **Reduced motion.** The live "pulse" and other animations stop when the OS asks for reduced motion.
+- **Dark mode.** Light, dark, or follow the system, from the user menu. The choice is applied before
+  first paint by a small external script, so there is no white flash and no inline script for the
+  CSP to allow. Dark colours are chosen separately rather than inverted, and checked for contrast.
+- **Mobile.** On narrow screens the header shows your available and held KogBucks in a strip of their
+  own, so you can always see what's tied up in leading bids.
+- **Bundle.** Every page is lazy-loaded, React sits in its own long-cached chunk, and the charts
+  library loads only on the admin overview. A first visit downloads about 140 KB of compressed
+  JavaScript.

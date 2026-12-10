@@ -25,7 +25,7 @@ export function WinsPage() {
   const { data, isPending, error, refetch } = useWins()
 
   return (
-    <main className="mx-auto max-w-4xl px-4 py-8 sm:px-6">
+    <div className="mx-auto max-w-4xl px-4 py-8 sm:px-6">
       <h1 className="text-2xl font-semibold tracking-tight">My wins</h1>
       <p className="mt-1 text-sm text-muted-foreground">
         Choose how you'd like each item delivered, and tell others what you thought.
@@ -50,7 +50,7 @@ export function WinsPage() {
           </div>
         )}
       </div>
-    </main>
+    </div>
   )
 }
 
@@ -68,9 +68,11 @@ function WinCard({ win }: { win: Win }) {
             iconClassName="size-7"
           />
           <div className="min-w-0 flex-1">
-            <Link to={path(`/auctions/${win.auction.id}`)} className="font-medium hover:underline">
-              {win.auction.title}
-            </Link>
+            <h2 className="font-medium">
+              <Link to={path(`/auctions/${win.auction.id}`)} className="hover:underline">
+                {win.auction.title}
+              </Link>
+            </h2>
             <p className="mt-0.5 flex flex-wrap items-center gap-x-2 text-sm text-muted-foreground">
               <KogAmount value={win.amount} className="text-foreground" />
               <span>· {formatDateTime(win.createdAt)}</span>

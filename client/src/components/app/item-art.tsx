@@ -92,8 +92,8 @@ export function ItemArt({
         className,
       )}
     >
-      <div className="absolute -top-10 -right-10 size-40 rounded-full bg-white/40 blur-2xl" />
-      <div className="absolute -bottom-12 -left-8 size-36 rounded-full bg-white/50 blur-2xl" />
+      <div className="absolute -top-10 -right-10 size-40 rounded-full bg-white/40 blur-2xl dark:bg-white/5" />
+      <div className="absolute -bottom-12 -left-8 size-36 rounded-full bg-white/50 blur-2xl dark:bg-white/5" />
       <Icon className={cn('relative size-16 opacity-80', iconClassName)} strokeWidth={1.25} />
     </div>
   )

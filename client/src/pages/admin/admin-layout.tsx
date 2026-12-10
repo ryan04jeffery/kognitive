@@ -31,14 +31,14 @@ export function AdminLayout() {
 
   if (me.role !== 'ADMIN') {
     return (
-      <main className="mx-auto max-w-7xl px-4 py-10 sm:px-6">
+      <div className="mx-auto max-w-7xl px-4 py-10 sm:px-6">
         <EmptyState icon={ShieldAlert} title="Admins only">
           The dashboard is for the sandbox admin.{' '}
           <Link to={path()} className="font-medium text-primary underline-offset-4 hover:underline">
             Back to auctions
           </Link>
         </EmptyState>
-      </main>
+      </div>
     )
   }
 
@@ -77,9 +77,9 @@ export function AdminLayout() {
           </Button>
         </nav>
       </aside>
-      <main className="min-w-0">
+      <div className="min-w-0">
         <Outlet />
-      </main>
+      </div>
       <AnnouncementDialog open={announcing} onOpenChange={setAnnouncing} />
     </div>
   )

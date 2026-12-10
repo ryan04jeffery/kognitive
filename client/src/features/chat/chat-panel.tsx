@@ -12,7 +12,7 @@ import {
   SheetHeader,
   SheetTitle,
 } from '@/components/ui/sheet'
-import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs'
+import { SegmentedControl } from '@/components/app/segmented-control'
 import { useSignedInSession } from '@/features/session/session'
 import { ApiError } from '@/lib/api'
 import { useServerNow } from '@/lib/clock'
@@ -39,21 +39,32 @@ export function ChatPanel() {
           <SheetDescription className="sr-only">
             Talk to everyone in this sandbox, or just your team.
           </SheetDescription>
-          <Tabs
+          <SegmentedControl<ChatChannel>
+            label="Chat channel"
+            className="mt-2 w-full"
             value={channel}
-            onValueChange={(v) => store.open(v as ChatChannel)}
-            className="mt-2"
-          >
-            <TabsList className="w-full">
-              <TabsTrigger value="global" className="flex-1">
-                Everyone <UnreadDot count={channel === 'global' ? 0 : unread.global} />
-              </TabsTrigger>
-              <TabsTrigger value="team" className="flex-1" disabled={!me.team}>
-                {me.team ? me.team.name : 'No team'}
-                <UnreadDot count={channel === 'team' ? 0 : unread.team} />
-              </TabsTrigger>
-            </TabsList>
-          </Tabs>
+            onChange={(v) => store.open(v)}
+            options={[
+              {
+                value: 'global',
+                label: (
+                  <>
+                    Everyone <UnreadDot count={channel === 'global' ? 0 : unread.global} />
+                  </>
+                ),
+              },
+              {
+                value: 'team',
+                disabled: !me.team,
+                label: (
+                  <>
+                    {me.team ? me.team.name : 'No team'}
+                    <UnreadDot count={channel === 'team' ? 0 : unread.team} />
+                  </>
+                ),
+              },
+            ]}
+          />
         </SheetHeader>
         {/* Keyed so each channel keeps its own scroll position logic. */}
         <ChannelView key={channel} channel={channel} />
@@ -129,7 +140,9 @@ function ChannelView({ channel }: { channel: ChatChannel }) {
         <div
           ref={scroller}
           onScroll={onScroll}
-          className="h-full overflow-y-auto px-5 py-4"
+          className="h-full overflow-y-auto px-5 py-4 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none focus-visible:ring-inset"
+          // Focusable so keyboard users can scroll back through history.
+          tabIndex={0}
           role="log"
           aria-live="polite"
           aria-label={channel === 'global' ? 'Messages to everyone' : 'Team messages'}

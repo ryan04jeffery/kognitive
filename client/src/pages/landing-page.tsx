@@ -1,4 +1,4 @@
-import { createSandboxResponseSchema, sandboxInfoSchema } from '@kognitive/shared'
+import type { SandboxInfo } from '@kognitive/shared'
 import { useMutation, useQuery } from '@tanstack/react-query'
 import {
   ArrowRight,
@@ -15,6 +15,7 @@ import {
 import { Link, useNavigate } from 'react-router'
 import { toast } from 'sonner'
 import { Logo } from '@/components/app/logo'
+import { ThemeToggle } from '@/components/app/theme-toggle'
 import { Button } from '@/components/ui/button'
 import { api, ApiError } from '@/lib/api'
 import { useServerNow } from '@/lib/clock'
@@ -66,17 +67,15 @@ export function LandingPage() {
   const current = useQuery({
     queryKey: ['current-sandbox'],
     queryFn: async () => {
-      const res = await api<unknown>('/sandboxes/current')
-      return res ? sandboxInfoSchema.parse(res) : null
+      // 204 (no sandbox remembered) comes back as undefined.
+      return (await api<SandboxInfo | undefined>('/sandboxes/current')) ?? null
     },
     retry: false,
     staleTime: 0,
   })
   const create = useMutation({
-    mutationFn: async (kind: 'DEMO' | 'BLANK') =>
-      createSandboxResponseSchema.parse(
-        await api('/sandboxes', { method: 'POST', body: { kind } }),
-      ),
+    mutationFn: (kind: 'DEMO' | 'BLANK') =>
+      api<{ sandboxId: string }>('/sandboxes', { method: 'POST', body: { kind } }),
     onSuccess: ({ sandboxId }) => navigate(`/s/${sandboxId}`),
     onError: (error) =>
       toast.error('Could not create your sandbox', {
@@ -89,18 +88,21 @@ export function LandingPage() {
     <div className="min-h-screen bg-background">
       <header className="mx-auto flex h-16 max-w-6xl items-center justify-between px-4 sm:px-6">
         <Logo />
-        <Button variant="ghost" size="sm" asChild>
-          <a href={REPO_URL} target="_blank" rel="noreferrer">
-            Source on GitHub <ExternalLink />
-          </a>
-        </Button>
+        <div className="flex items-center gap-1">
+          <Button variant="ghost" size="sm" asChild>
+            <a href={REPO_URL} target="_blank" rel="noreferrer">
+              Source on GitHub <ExternalLink />
+            </a>
+          </Button>
+          <ThemeToggle />
+        </div>
       </header>
 
       <main>
         <section className="relative overflow-hidden">
           <div
             aria-hidden
-            className="pointer-events-none absolute inset-x-0 -top-40 -z-10 mx-auto h-[32rem] max-w-4xl rounded-full bg-gradient-to-br from-primary/20 via-violet-300/20 to-sky-200/20 blur-3xl"
+            className="pointer-events-none absolute inset-x-0 -top-40 -z-10 mx-auto h-[32rem] max-w-4xl rounded-full bg-gradient-to-br from-primary/20 via-violet-300/20 to-sky-200/20 blur-3xl dark:from-primary/15 dark:via-violet-500/10 dark:to-sky-500/10"
           />
           <div className="mx-auto max-w-3xl px-4 pt-16 pb-20 text-center sm:px-6 sm:pt-24">
             <p className="inline-flex items-center gap-2 rounded-full border bg-card px-3 py-1 text-xs font-medium text-muted-foreground shadow-sm">

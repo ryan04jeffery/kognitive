@@ -9,7 +9,7 @@ import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent } from '@/components/ui/card'
 import { Skeleton } from '@/components/ui/skeleton'
-import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs'
+import { SegmentedControl } from '@/components/app/segmented-control'
 import { useAdminMutation, useReviews } from '@/features/admin/queries'
 import { useSignedInSession } from '@/features/session/session'
 import { formatDateTime } from '@/lib/format'
@@ -36,15 +36,16 @@ export function ReviewsPage() {
         title="Reviews"
         description="Winners can review what they bought. Approved reviews appear on the item's page."
       />
-      <Tabs value={status} onValueChange={(v) => setStatus(v as ReviewStatus)} className="mb-4">
-        <TabsList>
-          {(Object.keys(statusCopy) as ReviewStatus[]).map((s) => (
-            <TabsTrigger key={s} value={s}>
-              {statusCopy[s]}
-            </TabsTrigger>
-          ))}
-        </TabsList>
-      </Tabs>
+      <SegmentedControl<ReviewStatus>
+        label="Filter reviews by status"
+        className="mb-4"
+        value={status}
+        onChange={setStatus}
+        options={(Object.keys(statusCopy) as ReviewStatus[]).map((s) => ({
+          value: s,
+          label: statusCopy[s],
+        }))}
+      />
 
       {error ? (
         <ErrorState message={error.message} onRetry={() => void refetch()} />

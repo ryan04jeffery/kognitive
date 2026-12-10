@@ -18,6 +18,7 @@ import { useSignedInSession } from '@/features/session/session'
 import { cn } from '@/lib/utils'
 import { KogAmount } from './kog-amount'
 import { Logo } from './logo'
+import { ThemeSubmenu } from './theme-menu'
 import { UserAvatar } from './user-avatar'
 
 const connectionCopy: Record<ConnectionState, { label: string; dot: string }> = {
@@ -93,14 +94,14 @@ export function AppHeader({ connection }: { connection: ConnectionState }) {
               <TooltipTrigger asChild>
                 <div
                   tabIndex={0}
-                  className="flex items-center gap-3 rounded-full border bg-card px-3 py-1.5 text-sm shadow-sm"
+                  className="hidden items-center gap-3 rounded-full border bg-card px-3 py-1.5 text-sm shadow-sm sm:flex"
                 >
                   <span className="flex items-center gap-1.5">
-                    <span className="hidden text-muted-foreground sm:inline">Available</span>
+                    <span className="text-muted-foreground">Available</span>
                     <KogAmount value={me.availableBalance} />
                   </span>
                   {me.heldBalance > 0 && (
-                    <span className="hidden items-center gap-1.5 border-l pl-3 sm:flex">
+                    <span className="flex items-center gap-1.5 border-l pl-3">
                       <span className="text-muted-foreground">Held</span>
                       <KogAmount value={me.heldBalance} className="text-muted-foreground" />
                     </span>
@@ -156,6 +157,8 @@ export function AppHeader({ connection }: { connection: ConnectionState }) {
                 {me.role === 'ADMIN' ? <LayoutDashboard /> : <Trophy />}
                 {me.role === 'ADMIN' ? 'Dashboard' : 'My wins'}
               </DropdownMenuItem>
+              <ThemeSubmenu />
+              <DropdownMenuSeparator />
               <DropdownMenuItem onSelect={signOutToPicker}>
                 <Users /> Choose someone else
               </DropdownMenuItem>
@@ -166,6 +169,28 @@ export function AppHeader({ connection }: { connection: ConnectionState }) {
           </DropdownMenu>
         </div>
       </div>
+      {me.role === 'USER' && (
+        <MobileBalanceStrip available={me.availableBalance} held={me.heldBalance} />
+      )}
     </header>
+  )
+}
+
+/**
+ * Phones have no room for the balance pill, and tooltips don't work on touch, so the balance gets
+ * its own slim row with both numbers spelled out.
+ */
+function MobileBalanceStrip({ available, held }: { available: number; held: number }) {
+  return (
+    <div className="flex items-center justify-between gap-3 border-t px-3 py-1.5 text-xs sm:hidden">
+      <span className="flex items-center gap-1.5">
+        <span className="text-muted-foreground">Available</span>
+        <KogAmount value={available} className="text-sm" />
+      </span>
+      <span className="flex items-center gap-1.5">
+        <span className="text-muted-foreground">Held in leading bids</span>
+        <KogAmount value={held} className="text-sm text-muted-foreground" />
+      </span>
+    </div>
   )
 }
