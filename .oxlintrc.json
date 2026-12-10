@@ -10,11 +10,50 @@
     "react/react-in-jsx-scope": "off",
     "import/no-unassigned-import": [
       "warn",
-      { "allow": ["**/*.css", "@testing-library/jest-dom/vitest"] }
+      {
+        "allow": ["**/*.css", "@testing-library/jest-dom/vitest"]
+      }
     ],
-    "react/only-export-components": ["warn", { "allowConstantExport": true }],
+    "react/only-export-components": [
+      "warn",
+      {
+        "allowConstantExport": true
+      }
+    ],
     "typescript/no-explicit-any": "error",
-    "no-console": ["warn", { "allow": ["warn", "error"] }]
+    "no-console": [
+      "warn",
+      {
+        "allow": ["warn", "error"]
+      }
+    ],
+    "no-restricted-imports": [
+      "error",
+      {
+        "patterns": [
+          {
+            "group": ["**/db/client", "**/generated/prisma/client"],
+            "message": "Feature code must use the sandbox-scoped client (ScopedDb from db/scoped), not the base Prisma client."
+          }
+        ]
+      }
+    ]
   },
-  "ignorePatterns": ["**/dist/**", "**/node_modules/**", "**/coverage/**", "**/generated/**"]
+  "ignorePatterns": ["**/dist/**", "**/node_modules/**", "**/coverage/**", "**/generated/**"],
+  "overrides": [
+    {
+      "files": [
+        "server/src/db/**",
+        "server/src/sandbox/**",
+        "server/src/jobs/**",
+        "server/src/scripts/**",
+        "server/src/test/**",
+        "server/src/index.ts",
+        "server/src/**/*.test.ts"
+      ],
+      "rules": {
+        "no-restricted-imports": "off"
+      }
+    }
+  ]
 }

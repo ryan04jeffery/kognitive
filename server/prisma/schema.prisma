@@ -1,0 +1,375 @@
+// Kognitive Auction data model.
+//
+// Multi-tenancy rules (enforced by tests in src/db/tenancy.test.ts):
+//  1. Every model except Sandbox is a tenant model and has a required `sandboxId`.
+//  2. Every tenant model exposes @@unique([sandboxId, id]) so other tenant rows can reference it.
+//  3. Required relations between tenant models use composite foreign keys
+//     (sandboxId, xId) -> (sandboxId, id), so MySQL itself rejects a row that points into a
+//     different sandbox. Optional relations (Prisma cannot mix a required and an optional
+//     column in one relation) are single-column and are validated in the service layer.
+//  4. Application code only reaches tenant data through the scoped client (src/db/scoped.ts).
+
+generator client {
+  provider     = "prisma-client"
+  output       = "../src/generated/prisma"
+  moduleFormat = "esm"
+}
+
+datasource db {
+  provider = "mysql"
+}
+
+// ─────────────────────────────────────────────────────────────── Sandbox (tenant root)
+
+enum SandboxKind {
+  DEMO // pre-loaded with realistic data
+  BLANK // only an admin account
+}
+
+model Sandbox {
+  id            String      @id @default(cuid())
+  kind          SandboxKind
+  /// Seed used to generate the data, so a demo can be reproduced exactly.
+  seed          Int
+  /// Hash of the creating IP, used only for creation rate limiting.
+  creatorIpHash String?     @db.VarChar(64)
+  createdAt     DateTime    @default(now())
+  lastActiveAt  DateTime    @default(now())
+
+  teams         Team[]
+  users         User[]
+  sessions      Session[]
+  loginCodes    LoginCode[]
+  auctions      Auction[]
+  bids          Bid[]
+  ledgerEntries LedgerEntry[]
+  orders        Order[]
+  reviews       Review[]
+  favourites    Favourite[]
+  wishlistItems WishlistItem[]
+  chatMessages  ChatMessage[]
+  announcements Announcement[]
+
+  @@index([lastActiveAt])
+}
+
+// ─────────────────────────────────────────────────────────────── People
+
+enum Role {
+  ADMIN
+  USER
+}
+
+model Team {
+  id        String   @id @default(cuid())
+  sandboxId String
+  name      String   @db.VarChar(60)
+  /// Tailwind-style colour token used for badges, e.g. "violet".
+  color     String   @db.VarChar(20)
+  createdAt DateTime @default(now())
+
+  sandbox      Sandbox       @relation(fields: [sandboxId], references: [id], onDelete: Cascade)
+  members      User[]
+  chatMessages ChatMessage[]
+
+  @@unique([sandboxId, id])
+  @@unique([sandboxId, name])
+}
+
+model User {
+  id               String   @id @default(cuid())
+  sandboxId        String
+  email            String   @db.VarChar(191)
+  displayName      String   @db.VarChar(60)
+  role             Role     @default(USER)
+  teamId           String?
+  /// KogBucks the user can bid with right now.
+  availableBalance Int      @default(0)
+  /// KogBucks locked behind the user's current leading bid(s).
+  heldBalance      Int      @default(0)
+  /// Server-driven simulated bidder (never offered as a persona).
+  isBot            Boolean  @default(false)
+  avatarColor      String   @db.VarChar(20)
+  createdAt        DateTime @default(now())
+
+  sandbox         Sandbox        @relation(fields: [sandboxId], references: [id], onDelete: Cascade)
+  team            Team?          @relation(fields: [teamId], references: [id], onDelete: SetNull)
+  sessions        Session[]
+  loginCodes      LoginCode[]
+  bids            Bid[]
+  ledgerEntries   LedgerEntry[]
+  orders          Order[]
+  reviews         Review[]
+  favourites      Favourite[]
+  wishlistItems   WishlistItem[]
+  chatMessages    ChatMessage[]
+  announcements   Announcement[]
+  leadingAuctions Auction[]      @relation("AuctionLeader")
+  wonAuctions     Auction[]      @relation("AuctionWinner")
+
+  @@unique([sandboxId, id])
+  @@unique([sandboxId, email])
+  @@index([sandboxId, teamId])
+}
+
+model Session {
+  id        String   @id @default(cuid())
+  sandboxId String
+  userId    String
+  /// SHA-256 of the opaque session token stored in the cookie.
+  tokenHash String   @unique @db.VarChar(64)
+  createdAt DateTime @default(now())
+  expiresAt DateTime
+
+  sandbox Sandbox @relation(fields: [sandboxId], references: [id], onDelete: Cascade)
+  user    User    @relation(fields: [sandboxId, userId], references: [sandboxId, id], onDelete: Cascade)
+
+  @@unique([sandboxId, id])
+}
+
+model LoginCode {
+  id         String    @id @default(cuid())
+  sandboxId  String
+  userId     String
+  /// SHA-256 of the 6-digit code; demo mode also returns the plain code to the UI.
+  codeHash   String    @db.VarChar(64)
+  attempts   Int       @default(0)
+  expiresAt  DateTime
+  consumedAt DateTime?
+  createdAt  DateTime  @default(now())
+
+  sandbox Sandbox @relation(fields: [sandboxId], references: [id], onDelete: Cascade)
+  user    User    @relation(fields: [sandboxId, userId], references: [sandboxId, id], onDelete: Cascade)
+
+  @@unique([sandboxId, id])
+  @@index([sandboxId, userId])
+}
+
+// ─────────────────────────────────────────────────────────────── Auctions & bidding
+
+enum AuctionStatus {
+  UPCOMING
+  LIVE
+  ENDED
+}
+
+enum AuctionResolution {
+  SOLD // ended with a winning bid
+  UNSOLD // ended with no bids, awaiting admin action
+  REASSIGNED // unsold item manually given to a user by an admin
+  RELISTED // unsold item copied into a new auction by an admin
+}
+
+model Auction {
+  id              String             @id @default(cuid())
+  sandboxId       String
+  title           String             @db.VarChar(120)
+  description     String             @db.Text
+  category        String             @db.VarChar(40)
+  imageUrl        String             @db.VarChar(500)
+  marketValue     Int
+  startingBid     Int
+  startsAt        DateTime
+  endsAt          DateTime
+  status          AuctionStatus      @default(UPCOMING)
+  resolution      AuctionResolution?
+  currentBid      Int?
+  currentLeaderId String?
+  bidCount        Int                @default(0)
+  winnerId        String?
+  /// Optimistic-concurrency token, incremented on every bid.
+  version         Int                @default(0)
+  /// For relisted items: the auction this one was copied from.
+  relistedFromId  String?
+  createdAt       DateTime           @default(now())
+  updatedAt       DateTime           @updatedAt
+
+  sandbox       Sandbox        @relation(fields: [sandboxId], references: [id], onDelete: Cascade)
+  currentLeader User?          @relation("AuctionLeader", fields: [currentLeaderId], references: [id], onDelete: SetNull)
+  winner        User?          @relation("AuctionWinner", fields: [winnerId], references: [id], onDelete: SetNull)
+  bids          Bid[]
+  ledgerEntries LedgerEntry[]
+  order         Order?
+  reviews       Review[]
+  favourites    Favourite[]
+  wishlistItems WishlistItem[]
+
+  @@unique([sandboxId, id])
+  @@index([sandboxId, status, endsAt])
+  @@index([sandboxId, startsAt])
+}
+
+enum BidStatus {
+  LEADING
+  OUTBID
+  WON
+}
+
+model Bid {
+  id        String    @id @default(cuid())
+  sandboxId String
+  auctionId String
+  userId    String
+  amount    Int
+  status    BidStatus @default(LEADING)
+  createdAt DateTime  @default(now())
+
+  sandbox Sandbox @relation(fields: [sandboxId], references: [id], onDelete: Cascade)
+  auction Auction @relation(fields: [sandboxId, auctionId], references: [sandboxId, id], onDelete: Cascade)
+  user    User    @relation(fields: [sandboxId, userId], references: [sandboxId, id], onDelete: Cascade)
+
+  @@unique([sandboxId, id])
+  @@index([sandboxId, auctionId, createdAt])
+  @@index([sandboxId, userId])
+}
+
+enum LedgerType {
+  GRANT // admin or seed gives KogBucks
+  ADJUST // admin sets a balance (amount is the signed delta)
+  HOLD // available -> held when a bid leads
+  RELEASE // held -> available when outbid
+  CAPTURE // held -> spent when an auction is won
+}
+
+/// Append-only record of every balance movement. Balances on User must always equal the
+/// sum of these entries; the seed tests assert it.
+model LedgerEntry {
+  id        String     @id @default(cuid())
+  sandboxId String
+  userId    String
+  auctionId String?
+  type      LedgerType
+  amount    Int
+  createdAt DateTime   @default(now())
+
+  sandbox Sandbox  @relation(fields: [sandboxId], references: [id], onDelete: Cascade)
+  user    User     @relation(fields: [sandboxId, userId], references: [sandboxId, id], onDelete: Cascade)
+  auction Auction? @relation(fields: [auctionId], references: [id], onDelete: SetNull)
+
+  @@unique([sandboxId, id])
+  @@index([sandboxId, userId, createdAt])
+  @@index([sandboxId, createdAt])
+}
+
+enum DeliveryMethod {
+  PICKUP
+  COURIER
+}
+
+/// Created when an auction is won (or an unsold item is reassigned).
+model Order {
+  id             String          @id @default(cuid())
+  sandboxId      String
+  auctionId      String
+  userId         String
+  amount         Int
+  /// Null until the winner chooses.
+  deliveryMethod DeliveryMethod?
+  deliveryNote   String?         @db.VarChar(300)
+  createdAt      DateTime        @default(now())
+
+  sandbox Sandbox @relation(fields: [sandboxId], references: [id], onDelete: Cascade)
+  auction Auction @relation(fields: [sandboxId, auctionId], references: [sandboxId, id], onDelete: Cascade)
+  user    User    @relation(fields: [sandboxId, userId], references: [sandboxId, id], onDelete: Cascade)
+
+  @@unique([sandboxId, id])
+  @@unique([sandboxId, auctionId])
+  @@index([sandboxId, userId])
+}
+
+// ─────────────────────────────────────────────────────────────── Engagement
+
+enum ReviewStatus {
+  PENDING
+  APPROVED
+  REJECTED
+}
+
+model Review {
+  id        String       @id @default(cuid())
+  sandboxId String
+  auctionId String
+  userId    String
+  rating    Int          @db.TinyInt
+  body      String       @db.VarChar(1000)
+  status    ReviewStatus @default(PENDING)
+  createdAt DateTime     @default(now())
+
+  sandbox Sandbox @relation(fields: [sandboxId], references: [id], onDelete: Cascade)
+  auction Auction @relation(fields: [sandboxId, auctionId], references: [sandboxId, id], onDelete: Cascade)
+  user    User    @relation(fields: [sandboxId, userId], references: [sandboxId, id], onDelete: Cascade)
+
+  @@unique([sandboxId, id])
+  @@unique([sandboxId, auctionId, userId])
+  @@index([sandboxId, status])
+}
+
+model Favourite {
+  id        String   @id @default(cuid())
+  sandboxId String
+  userId    String
+  auctionId String
+  createdAt DateTime @default(now())
+
+  sandbox Sandbox @relation(fields: [sandboxId], references: [id], onDelete: Cascade)
+  user    User    @relation(fields: [sandboxId, userId], references: [sandboxId, id], onDelete: Cascade)
+  auction Auction @relation(fields: [sandboxId, auctionId], references: [sandboxId, id], onDelete: Cascade)
+
+  @@unique([sandboxId, id])
+  @@unique([sandboxId, userId, auctionId])
+}
+
+model WishlistItem {
+  id        String   @id @default(cuid())
+  sandboxId String
+  userId    String
+  auctionId String
+  createdAt DateTime @default(now())
+
+  sandbox Sandbox @relation(fields: [sandboxId], references: [id], onDelete: Cascade)
+  user    User    @relation(fields: [sandboxId, userId], references: [sandboxId, id], onDelete: Cascade)
+  auction Auction @relation(fields: [sandboxId, auctionId], references: [sandboxId, id], onDelete: Cascade)
+
+  @@unique([sandboxId, id])
+  @@unique([sandboxId, userId, auctionId])
+}
+
+// ─────────────────────────────────────────────────────────────── Communication
+
+enum ChatChannel {
+  GLOBAL
+  TEAM
+}
+
+model ChatMessage {
+  id        String      @id @default(cuid())
+  sandboxId String
+  channel   ChatChannel
+  /// Set only for TEAM messages.
+  teamId    String?
+  userId    String
+  body      String      @db.VarChar(500)
+  createdAt DateTime    @default(now())
+
+  sandbox Sandbox @relation(fields: [sandboxId], references: [id], onDelete: Cascade)
+  team    Team?   @relation(fields: [teamId], references: [id], onDelete: Cascade)
+  user    User    @relation(fields: [sandboxId, userId], references: [sandboxId, id], onDelete: Cascade)
+
+  @@unique([sandboxId, id])
+  @@index([sandboxId, channel, teamId, createdAt])
+}
+
+model Announcement {
+  id        String   @id @default(cuid())
+  sandboxId String
+  authorId  String
+  title     String   @db.VarChar(120)
+  body      String   @db.VarChar(1000)
+  createdAt DateTime @default(now())
+
+  sandbox Sandbox @relation(fields: [sandboxId], references: [id], onDelete: Cascade)
+  author  User    @relation(fields: [sandboxId, authorId], references: [sandboxId, id], onDelete: Cascade)
+
+  @@unique([sandboxId, id])
+  @@index([sandboxId, createdAt])
+}
