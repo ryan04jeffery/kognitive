@@ -146,7 +146,10 @@ describe('auctions API', () => {
     let pick: { token: string; balance: number; auction: AuctionSummary } | undefined
     for (const { token, me } of sessions) {
       const auction = live.find(
-        (a) => a.leader?.id !== me.id && me.availableBalance >= minimumBid(a),
+        (a) =>
+          a.team.id === me.team?.id &&
+          a.leader?.id !== me.id &&
+          me.availableBalance >= minimumBid(a),
       )
       if (auction) {
         pick = { token, balance: me.availableBalance, auction }

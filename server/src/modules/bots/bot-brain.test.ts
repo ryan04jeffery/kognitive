@@ -21,13 +21,20 @@ function mulberry(seed: number) {
 
 const now = new Date('2026-12-10T12:00:00Z')
 const inMinutes = (m: number) => new Date(now.getTime() + m * 60_000)
-const bot = (id: string, availableBalance: number, heldBalance = 0): BotState => ({
+const bot = (
+  id: string,
+  availableBalance: number,
+  heldBalance = 0,
+  teamId: string | null = 't1',
+): BotState => ({
   id,
+  teamId,
   availableBalance,
   heldBalance,
 })
 const auction = (over: Partial<AuctionState> = {}): AuctionState => ({
   id: 'a1',
+  teamId: 't1',
   title: 'Lamp',
   marketValue: 400,
   startingBid: 50,
@@ -39,6 +46,13 @@ const auction = (over: Partial<AuctionState> = {}): AuctionState => ({
 const first = () => 0
 
 describe('chooseBotBid', () => {
+  it('only bids on its own team’s auctions', () => {
+    const bots = [bot('outsider', 500, 0, 't2'), bot('loner', 500, 0, null)]
+    expect(chooseBotBid(bots, [auction()], now, first)).toBeNull()
+    const choice = chooseBotBid([...bots, bot('member', 500)], [auction()], now, first)
+    expect(choice?.botId).toBe('member')
+  })
+
   it('bids at least the minimum and never more than it has or the item is worth to it', () => {
     for (let i = 0; i < 200; i++) {
       const random = mulberry(i)

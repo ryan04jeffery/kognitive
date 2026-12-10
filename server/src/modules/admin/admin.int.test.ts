@@ -58,6 +58,7 @@ const unsoldAuction = () =>
       title: 'Dusty lamp',
       description: 'Nobody wanted it',
       category: 'Home',
+      teamId: s.homeTeam.id,
       marketValue: 120,
       startingBid: 40,
       startsAt: new Date(Date.now() - 60 * MINUTE),
@@ -77,13 +78,14 @@ const wonAuction = async (balance = 300) => {
   return { bidder, auction, order }
 }
 
-const auctionInput = {
+const auctionInput = () => ({
   title: 'Mechanical keyboard',
   description: 'Hot-swappable switches, barely used.',
   category: 'Tech',
+  teamId: s.homeTeam.id,
   marketValue: 200,
   startingBid: 60,
-}
+})
 
 describe('admin access', () => {
   it('rejects bidders from every admin route', async () => {
@@ -92,7 +94,7 @@ describe('admin access', () => {
       const res = await bidder.get(path)
       expect({ path, status: res.status }).toEqual({ path, status: 403 })
     }
-    expect((await bidder.post('/admin/auctions', auctionInput)).status).toBe(403)
+    expect((await bidder.post('/admin/auctions', auctionInput())).status).toBe(403)
     expect((await request(app).get(url('/admin/users'))).status).toBe(401)
   })
 })
@@ -100,7 +102,7 @@ describe('admin access', () => {
 describe('admin auctions', () => {
   it('creates an upcoming auction and announces it', async () => {
     const res = await admin().post('/admin/auctions', {
-      ...auctionInput,
+      ...auctionInput(),
       startsAt: iso(10 * MINUTE),
       endsAt: iso(70 * MINUTE),
     })
@@ -114,7 +116,7 @@ describe('admin auctions', () => {
 
   it('starts an auction immediately when its start time has passed', async () => {
     const res = await admin().post('/admin/auctions', {
-      ...auctionInput,
+      ...auctionInput(),
       startsAt: iso(-MINUTE),
       endsAt: iso(30 * MINUTE),
     })
@@ -123,24 +125,56 @@ describe('admin auctions', () => {
 
   it('validates times and amounts', async () => {
     const endsBeforeStart = await admin().post('/admin/auctions', {
-      ...auctionInput,
+      ...auctionInput(),
       startsAt: iso(60 * MINUTE),
       endsAt: iso(10 * MINUTE),
     })
     expect(endsBeforeStart.status).toBe(400)
     const inThePast = await admin().post('/admin/auctions', {
-      ...auctionInput,
+      ...auctionInput(),
       startsAt: iso(-60 * MINUTE),
       endsAt: iso(-10 * MINUTE),
     })
     expect(inThePast.status).toBe(400)
     const badCategory = await admin().post('/admin/auctions', {
-      ...auctionInput,
+      ...auctionInput(),
       category: 'Weapons',
       startsAt: iso(MINUTE),
       endsAt: iso(60 * MINUTE),
     })
     expect(badCategory.status).toBe(400)
+  })
+
+  it('needs a team from this sandbox', async () => {
+    const times = { startsAt: iso(MINUTE), endsAt: iso(60 * MINUTE) }
+    const { teamId: _teamId, ...noTeam } = auctionInput()
+    expect((await admin().post('/admin/auctions', { ...noTeam, ...times })).status).toBe(400)
+    const unknown = await admin().post('/admin/auctions', {
+      ...auctionInput(),
+      ...times,
+      teamId: 'not-a-team',
+    })
+    expect(unknown.status).toBe(400)
+
+    const res = await admin().post('/admin/auctions', { ...auctionInput(), ...times })
+    expect(adminAuctionSchema.parse(res.body).team).toMatchObject({ id: s.homeTeam.id })
+  })
+
+  it('lets the team change until someone bids', async () => {
+    const other = await s.team('Owls')
+    const auction = await s.liveAuction()
+    const moved = await admin().patch(`/admin/auctions/${auction.id}`, { teamId: other.id })
+    expect(adminAuctionSchema.parse(moved.body).team.name).toBe('Owls')
+
+    await placeBid(s.db, {
+      auctionId: auction.id,
+      userId: (await s.bidder(100, 'Owl', other.id)).id,
+      amount: 50,
+    })
+    const locked = await admin().patch(`/admin/auctions/${auction.id}`, {
+      teamId: s.homeTeam.id,
+    })
+    expect(locked.status).toBe(409)
   })
 
   it('locks the start time and starting bid once bidding has begun', async () => {
@@ -239,6 +273,17 @@ describe('unsold items', () => {
     expect(res.body.error.code).toBe('INSUFFICIENT_FUNDS')
     const after = await s.db.auction.findUniqueOrThrow({ where: { id: original.id } })
     expect(after.resolution).toBe('UNSOLD')
+  })
+
+  it('only reassigns to someone in the auction’s team', async () => {
+    const original = await unsoldAuction()
+    const outsider = await s.bidder(500, 'Outsider', null)
+    const res = await admin().post(`/admin/auctions/${original.id}/reassign`, {
+      userId: outsider.id,
+      price: 40,
+    })
+    expect(res.status).toBe(409)
+    expect(res.body.error.code).toBe('WRONG_TEAM')
   })
 })
 
@@ -343,6 +388,13 @@ describe('admin teams', () => {
     expect(after.teamId).toBeNull()
     expect(recorder.moves).toEqual([{ userId: member.id, fromTeamId: team.id, toTeamId: null }])
   })
+
+  it('keeps a team that still has auctions', async () => {
+    await s.liveAuction()
+    const res = await admin().delete(`/admin/teams/${s.homeTeam.id}`)
+    expect(res.status).toBe(409)
+    expect(await s.db.team.count({ where: { id: s.homeTeam.id } })).toBe(1)
+  })
 })
 
 describe('wins and reviews', () => {
@@ -408,8 +460,8 @@ describe('analytics', () => {
   it('agrees with the underlying bids, orders and balances', async () => {
     const red = await s.team('Red')
     const alice = await s.bidder(300, 'Alice', red.id)
-    const bruno = await s.bidder(200, 'Bruno')
-    const auction = await s.liveAuction({ startingBid: 10 })
+    const bruno = await s.bidder(200, 'Bruno', red.id)
+    const auction = await s.liveAuction({ startingBid: 10, teamId: red.id })
     await placeBid(s.db, { auctionId: auction.id, userId: bruno.id, amount: 200 })
     await placeBid(s.db, { auctionId: auction.id, userId: alice.id, amount: 300 })
     await settleAuction(s.db, auction.id, new Date(Date.now() + 60 * MINUTE))
@@ -436,7 +488,8 @@ describe('analytics', () => {
     expect(analytics.dailySales.reduce((t, d) => t + d.revenue, 0)).toBe(300)
     expect(analytics.categoryRevenue).toEqual([{ category: 'Tech', revenue: 300, itemsSold: 1 }])
     expect(analytics.teamLeaderboard).toMatchObject([
-      { team: { name: 'Red' }, spent: 300, wins: 1, members: 1 },
+      { team: { name: 'Red' }, spent: 300, wins: 1, members: 2 },
+      { team: { name: 'Home team' }, spent: 0, wins: 0, members: 0 },
     ])
     expect(analytics.topBidders.map((b) => [b.user.displayName, b.spent, b.bids])).toEqual([
       ['Alice', 300, 1],

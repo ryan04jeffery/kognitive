@@ -148,10 +148,13 @@ export function generateSandboxData({ sandboxId, kind, now, seed }: GenerateOpti
   const items = rnd.shuffle(CATALOG)
   let cursor = 0
   const nextItem = () => items[cursor++ % items.length]!
+  // Teams take turns, so every team has auctions in every state (and live ones to bid on).
+  let teamCursor = rnd.int(0, data.teams.length - 1)
+  const nextTeam = () => data.teams[teamCursor++ % data.teams.length]!.id
 
   const ended = ENDED_AGO.map((ago, i) => {
     const endsAt = at(-ago)
-    const auction = makeAuction(sandboxId, now, nextItem(), {
+    const auction = makeAuction(sandboxId, now, nextItem(), nextTeam(), {
       startsAt: new Date(endsAt.getTime() - rnd.int(1, 3) * DAY),
       endsAt,
       status: 'ENDED',
@@ -160,7 +163,7 @@ export function generateSandboxData({ sandboxId, kind, now, seed }: GenerateOpti
   })
 
   const live = LIVE_ENDS_IN_MINUTES.map((minutes) => {
-    const auction = makeAuction(sandboxId, now, nextItem(), {
+    const auction = makeAuction(sandboxId, now, nextItem(), nextTeam(), {
       startsAt: at(-rnd.int(1, 48) * HOUR),
       endsAt: at(minutes * MINUTE),
       status: 'LIVE',
@@ -170,7 +173,7 @@ export function generateSandboxData({ sandboxId, kind, now, seed }: GenerateOpti
 
   const upcoming = UPCOMING_STARTS_IN_MINUTES.map((minutes) => {
     const startsAt = at(minutes * MINUTE)
-    return makeAuction(sandboxId, now, nextItem(), {
+    return makeAuction(sandboxId, now, nextItem(), nextTeam(), {
       startsAt,
       endsAt: new Date(startsAt.getTime() + rnd.int(6, 48) * HOUR),
       status: 'UPCOMING',
@@ -306,6 +309,7 @@ function simulateHistory({
       // Each bidder values the item differently; nobody bids past what they think it's worth.
       const candidates = bidders.filter(
         (u) =>
+          u.teamId === auction.teamId &&
           u.id !== auction.currentLeaderId &&
           u.availableBalance >= minimum &&
           auction.marketValue * 1.25 >= minimum,
@@ -314,7 +318,7 @@ function simulateHistory({
       const bidder = rnd.pick(candidates)
       const ceiling = Math.min(
         bidder.availableBalance,
-        Math.round(auction.marketValue * (0.6 + rnd.int(0, 65) / 100)),
+        Math.floor(auction.marketValue * (0.6 + rnd.int(0, 65) / 100)),
       )
       if (ceiling < minimum) continue
       // Often a jump of several steps, otherwise the minimum.
@@ -524,6 +528,7 @@ function makeAuction(
   sandboxId: string,
   now: Date,
   item: CatalogItem,
+  teamId: string,
   timing: { startsAt: Date; endsAt: Date; status: Auction['status'] },
 ): Auction {
   // Listed a day before it opens, but never "created" in the future.
@@ -534,6 +539,7 @@ function makeAuction(
     title: item.title,
     description: item.description,
     category: item.category,
+    teamId,
     imageUrl: null, // seeded items use generated category artwork in the UI
     marketValue: item.marketValue,
     startingBid: Math.max(10, Math.round((item.marketValue * 0.3) / 10) * 10),

@@ -128,6 +128,19 @@ describe('bidding rules', () => {
     expect(await codeOf(bid(alice.id, auction.id, 300))).toBe('ALREADY_LEADING')
   })
 
+  it('only lets members of the auction’s team bid', async () => {
+    const owls = await s.team('Owls')
+    const auction = await s.liveAuction({ teamId: owls.id })
+    const outsider = await s.bidder(500)
+    const teamless = await s.bidder(500, 'Loner', null)
+    const owl = await s.bidder(500, 'Owl', owls.id)
+
+    expect(await codeOf(bid(outsider.id, auction.id, 100))).toBe('WRONG_TEAM')
+    expect(await codeOf(bid(teamless.id, auction.id, 100))).toBe('WRONG_TEAM')
+    const { response } = await bid(owl.id, auction.id, 100)
+    expect(response.auction.team).toMatchObject({ id: owls.id, name: 'Owls' })
+  })
+
   it('does not let admins bid', async () => {
     const auction = await s.liveAuction()
     expect(await codeOf(bid(s.admin.id, auction.id, 1))).toBe('ADMIN_CANNOT_BID')

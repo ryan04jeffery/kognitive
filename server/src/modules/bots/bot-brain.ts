@@ -4,19 +4,23 @@ import { bidIncrement, minimumBid } from '@kognitive/shared'
  * What a simulated bidder does, as a pure function of the sandbox state and a random source, so it
  * can be tested without a database or a clock.
  *
- * Bots follow the same rule as people: at least the minimum bid, at most what they have available.
+ * Bots follow the same rules as people: only their own team's auctions, at least the minimum bid, at
+ * most what they have available.
  * They don't chase a price past about 1.25x the item's value, usually bid the minimum or a few
  * steps over it, and lean strongly towards auctions that end soon.
  */
 
 export interface BotState {
   id: string
+  teamId: string | null
   availableBalance: number
   heldBalance: number
 }
 
 export interface AuctionState {
   id: string
+  /** Only this team's members can bid. */
+  teamId: string
   title: string
   marketValue: number
   startingBid: number
@@ -49,6 +53,7 @@ export function chooseBotBid(
     const minimum = minimumBid(auction)
     if (minimum > auction.marketValue * MAX_VALUE_MULTIPLE) continue
     for (const bot of bots) {
+      if (bot.teamId !== auction.teamId) continue
       if (auction.currentLeaderId === bot.id) continue
       if (bot.availableBalance < minimum) continue
       // Sooner-ending auctions are much more likely: weight ~ 1 / minutes left.

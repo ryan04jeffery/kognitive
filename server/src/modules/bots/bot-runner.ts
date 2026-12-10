@@ -57,6 +57,7 @@ export async function runBotsForSandbox(
       where: { status: 'LIVE', endsAt: { gt: now } },
       select: {
         id: true,
+        teamId: true,
         title: true,
         marketValue: true,
         startingBid: true,

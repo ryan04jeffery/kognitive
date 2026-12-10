@@ -73,6 +73,7 @@ model Team {
 
   sandbox      Sandbox       @relation(fields: [sandboxId], references: [id], onDelete: Cascade)
   members      User[]
+  auctions     Auction[]
   chatMessages ChatMessage[]
 
   @@unique([sandboxId, id])
@@ -169,7 +170,9 @@ model Auction {
   title           String             @db.VarChar(120)
   description     String             @db.Text
   category        String             @db.VarChar(40)
-  imageUrl        String?             @db.VarChar(500)
+  /// Only members of this team can bid.
+  teamId          String
+  imageUrl        String?            @db.VarChar(500)
   marketValue     Int
   startingBid     Int
   startsAt        DateTime
@@ -188,6 +191,9 @@ model Auction {
   updatedAt       DateTime           @updatedAt
 
   sandbox       Sandbox        @relation(fields: [sandboxId], references: [id], onDelete: Cascade)
+  // Cascade so deleting a sandbox works in any order; the admin service refuses to delete a team
+  // that still has auctions.
+  team          Team           @relation(fields: [sandboxId, teamId], references: [sandboxId, id], onDelete: Cascade)
   currentLeader User?          @relation("AuctionLeader", fields: [currentLeaderId], references: [id], onDelete: SetNull)
   winner        User?          @relation("AuctionWinner", fields: [winnerId], references: [id], onDelete: SetNull)
   bids          Bid[]
@@ -200,6 +206,7 @@ model Auction {
   @@unique([sandboxId, id])
   @@index([sandboxId, status, endsAt])
   @@index([sandboxId, startsAt])
+  @@index([sandboxId, teamId])
   // Used by the global scheduler, which sweeps every sandbox for due status transitions.
   @@index([status, endsAt])
   @@index([status, startsAt])

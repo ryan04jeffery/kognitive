@@ -15,8 +15,8 @@ import { auctionCoreInclude, bidInclude, toAuctionCore, toBidView } from './auct
  *
  * Rules: the bidder chooses the amount. It must be at least the auction's minimum bid (the
  * starting bid, then the current bid plus a step; see `minimumBid`) and no more than the bidder's
- * available balance. The auction must be live, admins cannot bid, and the leader cannot outbid
- * themselves. The bid amount moves from the bidder's available balance to held, and the previous
+ * available balance. The auction must be live, only members of the auction's team can bid, admins
+ * cannot bid, and the leader cannot outbid themselves. The bid amount moves from the bidder's available balance to held, and the previous
  * leader's hold is released back to them.
  *
  * Concurrency (optimistic): validation reads happen first, then two conditional writes claim the
@@ -92,6 +92,9 @@ async function attemptBid(
   if (user.role === 'ADMIN') throw new BidError(403, 'ADMIN_CANNOT_BID', 'Admins cannot place bids')
   if (auction.status !== 'LIVE' || now < auction.startsAt || now >= auction.endsAt) {
     throw new BidError(409, 'AUCTION_NOT_LIVE', 'This auction is not accepting bids')
+  }
+  if (user.teamId !== auction.teamId) {
+    throw new BidError(403, 'WRONG_TEAM', 'Only members of this auction’s team can bid on it')
   }
   if (auction.currentLeaderId === user.id) {
     throw new BidError(409, 'ALREADY_LEADING', 'You are already the highest bidder')

@@ -55,6 +55,8 @@ export const auctionCoreSchema = z.object({
   id: z.string(),
   title: z.string(),
   category: z.string(),
+  /** Only this team's members can bid. */
+  team: teamRefSchema,
   imageUrl: z.string().nullable(),
   marketValue: z.number().int(),
   startingBid: z.number().int(),
@@ -144,6 +146,7 @@ export const BID_ERROR_CODES = [
   'AUCTION_NOT_LIVE',
   'ADMIN_CANNOT_BID',
   'ALREADY_LEADING',
+  'WRONG_TEAM',
   'BID_TOO_LOW',
   'INSUFFICIENT_FUNDS',
   'CONFLICT',

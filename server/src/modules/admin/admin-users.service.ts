@@ -176,10 +176,18 @@ export async function updateTeam(db: ScopedDb, teamId: string, input: Partial<Te
   return toAdminTeam(team)
 }
 
-/** Deletes a team; its members become team-less and its chat history goes with it. */
+/**
+ * Deletes a team that has no auctions; its members become team-less and its chat history goes
+ * with it.
+ */
 export async function deleteTeam(db: ScopedDb, teamId: string) {
   const team = await db.team.findUnique({ where: { id: teamId }, include: teamInclude })
   if (!team) throw notFound('Team')
+  const auctions = await db.auction.count({ where: { teamId } })
+  if (auctions > 0)
+    throw conflict(
+      `${team.name} has ${auctions} ${auctions === 1 ? 'auction' : 'auctions'}, so it can't be deleted`,
+    )
   await db.team.delete({ where: { id: teamId } })
   return { memberIds: team.members.map((m) => m.id) }
 }

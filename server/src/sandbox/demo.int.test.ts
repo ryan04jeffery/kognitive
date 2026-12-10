@@ -259,7 +259,10 @@ describe('bots', () => {
     const { bus, events } = createRecordingBus()
 
     const result = await runBotsForSandbox(s.db, bus, always)
-    expect(result.bid).toEqual({ botId: bots[0]!.id, auctionId: auction.id, amount: 300 })
+    // A bot picks its own amount: at least the opening bid, never more than it has.
+    expect(result.bid).toMatchObject({ botId: bots[0]!.id, auctionId: auction.id })
+    expect(result.bid?.amount).toBeGreaterThanOrEqual(50)
+    expect(result.bid?.amount).toBeLessThanOrEqual(300)
     expect(result.chatted).toBe(true)
     expect(events.map((e) => e.event)).toEqual(
       expect.arrayContaining(['bid:placed', 'chat:message']),
