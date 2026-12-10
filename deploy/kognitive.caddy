@@ -1,11 +1,11 @@
-# SITE_ADDRESS is a domain (kognitive.example.com) or, with no domain, the Droplet's IP via
-# sslip.io (203-0-113-10.sslip.io). Caddy gets and renews the HTTPS certificate on its own.
-{$SITE_ADDRESS} {
+# Kognitive's entry in the shared proxy. setup-droplet.sh fills in the address and installs it as
+# /opt/proxy/sites/kognitive.caddy.
+SITE_ADDRESS {
 	encode zstd gzip
 
 	# WebSocket upgrades are proxied automatically. Caddy appends X-Forwarded-For, which the app
 	# trusts for exactly one hop (TRUST_PROXY=1).
-	reverse_proxy app:4000
+	reverse_proxy kognitive-app:4000
 
 	# The app sends its own security headers (CSP, HSTS, ...). Hide the proxy's banner.
 	header -Server

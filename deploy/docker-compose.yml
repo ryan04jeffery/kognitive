@@ -1,7 +1,7 @@
-# Production stack for a single DigitalOcean Droplet (or any Linux host with Docker):
-#   caddy  - public entry point on 80/443, automatic HTTPS, proxies to the app
+# Kognitive on the Droplet. Runs behind the shared Caddy in /opt/proxy (see proxy/), which owns
+# ports 80/443 and reaches the app as `kognitive-app` on the shared `web` network.
 #   app    - the Kognitive image (API, WebSockets and the built client)
-#   mysql  - the database, reachable only on the internal network
+#   mysql  - the database, on this project's private network only
 #
 # Usage (from this folder, with a filled-in .env next to this file):
 #   docker compose pull && docker compose up -d      # use the image CI published
@@ -10,23 +10,6 @@
 name: kognitive
 
 services:
-  caddy:
-    image: caddy:2
-    restart: unless-stopped
-    depends_on:
-      app:
-        condition: service_healthy
-    ports:
-      - '80:80'
-      - '443:443'
-      - '443:443/udp' # HTTP/3
-    environment:
-      SITE_ADDRESS: ${SITE_ADDRESS:?Set SITE_ADDRESS in deploy/.env}
-    volumes:
-      - ./Caddyfile:/etc/caddy/Caddyfile:ro
-      - caddy-data:/data # certificates: keep this volume, or Let's Encrypt rate limits bite
-      - caddy-config:/config
-
   app:
     image: ${APP_IMAGE:-ghcr.io/ryan04jeffery/kognitive:latest}
     build:
@@ -45,6 +28,10 @@ services:
       HTTPS_ONLY: ${HTTPS_ONLY:-1}
     expose:
       - '4000'
+    networks:
+      default:
+      web:
+        aliases: [kognitive-app]
     healthcheck:
       test:
         [
@@ -88,7 +75,10 @@ services:
       retries: 20
     logging: *logging
 
+networks:
+  # Created by the shared proxy stack (/opt/proxy).
+  web:
+    external: true
+
 volumes:
-  caddy-data:
-  caddy-config:
   mysql-data:
