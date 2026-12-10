@@ -16,7 +16,7 @@ export function EmptyState({
       <span className="flex size-12 items-center justify-center rounded-full bg-muted">
         <Icon className="size-6 text-muted-foreground" />
       </span>
-      <h3 className="mt-4 font-semibold">{title}</h3>
+      <h2 className="mt-4 font-semibold">{title}</h2>
       {children && <div className="mt-1 max-w-sm text-sm text-muted-foreground">{children}</div>}
     </div>
   )

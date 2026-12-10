@@ -17,7 +17,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select'
-import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs'
+import { SegmentedControl } from '@/components/app/segmented-control'
 import { AuctionCard, AuctionCardSkeleton } from '@/features/auctions/auction-card'
 import { useAuctions } from '@/features/auctions/queries'
 import { useSignedInSession } from '@/features/session/session'
@@ -102,19 +102,14 @@ export function AuctionsPage() {
       </div>
 
       <div className="mt-6 flex flex-col gap-3 lg:flex-row lg:items-center">
-        <Tabs
-          value={view}
-          onValueChange={(v) => update('view', v, 'live')}
-          className="overflow-x-auto"
-        >
-          <TabsList>
-            {VIEWS.map((v) => (
-              <TabsTrigger key={v.value} value={v.value}>
-                {v.label}
-              </TabsTrigger>
-            ))}
-          </TabsList>
-        </Tabs>
+        <div className="overflow-x-auto">
+          <SegmentedControl
+            label="Show auctions"
+            value={view}
+            onChange={(v) => update('view', v, 'live')}
+            options={VIEWS}
+          />
+        </div>
         <div className="flex flex-1 gap-3 lg:justify-end">
           <div className="relative flex-1 lg:max-w-xs">
             <Search className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" />

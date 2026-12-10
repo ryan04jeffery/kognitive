@@ -15,7 +15,7 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from '@/components/ui/alert-dialog'
-import { Button } from '@/components/ui/button'
+import { Button, buttonVariants } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
 import {
   DropdownMenu,
@@ -32,7 +32,7 @@ import {
   TableHeader,
   TableRow,
 } from '@/components/ui/table'
-import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs'
+import { SegmentedControl } from '@/components/app/segmented-control'
 import { AuctionFormDialog } from '@/features/admin/auction-form-dialog'
 import { useAdminAuctions, useAdminMutation } from '@/features/admin/queries'
 import { useSignedInSession } from '@/features/session/session'
@@ -66,14 +66,18 @@ export function AuctionsAdminPage() {
         }
       />
 
-      <Tabs value={filter} onValueChange={(v) => setFilter(v as Filter)} className="mb-4">
-        <TabsList>
-          <TabsTrigger value="all">All</TabsTrigger>
-          <TabsTrigger value="LIVE">Live · {count('LIVE')}</TabsTrigger>
-          <TabsTrigger value="UPCOMING">Upcoming · {count('UPCOMING')}</TabsTrigger>
-          <TabsTrigger value="ENDED">Ended · {count('ENDED')}</TabsTrigger>
-        </TabsList>
-      </Tabs>
+      <SegmentedControl<Filter>
+        label="Filter auctions by status"
+        className="mb-4"
+        value={filter}
+        onChange={setFilter}
+        options={[
+          { value: 'all', label: 'All' },
+          { value: 'LIVE', label: `Live · ${count('LIVE')}` },
+          { value: 'UPCOMING', label: `Upcoming · ${count('UPCOMING')}` },
+          { value: 'ENDED', label: `Ended · ${count('ENDED')}` },
+        ]}
+      />
 
       {error ? (
         <ErrorState message={error.message} onRetry={() => void refetch()} />
@@ -182,7 +186,7 @@ export function AuctionsAdminPage() {
           <AlertDialogFooter>
             <AlertDialogCancel>Keep it</AlertDialogCancel>
             <AlertDialogAction
-              className="bg-destructive text-white hover:bg-destructive/90"
+              className={buttonVariants({ variant: 'destructive' })}
               onClick={() => deleting && remove.mutate(deleting.id)}
             >
               Delete

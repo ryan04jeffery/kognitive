@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { Outlet, useParams, useSearchParams } from 'react-router'
 import { AppHeader } from '@/components/app/app-header'
+import { TooltipProvider } from '@/components/ui/tooltip'
 import { ChatPanel } from '@/features/chat/chat-panel'
 import { ChatUiContext, createChatUiStore, type ChatUiStore } from '@/features/chat/chat-ui-store'
 import { WelcomeDialog } from '@/features/demo/welcome-dialog'
@@ -13,10 +14,13 @@ export function SandboxLayout() {
   const { sandboxId = '' } = useParams()
   return (
     // Keyed so moving to a different sandbox resets all session state.
-    <SessionProvider key={sandboxId} sandboxId={sandboxId}>
-      <SignedInGate />
-      <WelcomeDialog />
-    </SessionProvider>
+    // Tooltips live here rather than at the root so the landing page doesn't load them.
+    <TooltipProvider delayDuration={200}>
+      <SessionProvider key={sandboxId} sandboxId={sandboxId}>
+        <SignedInGate />
+        <WelcomeDialog />
+      </SessionProvider>
+    </TooltipProvider>
   )
 }
 
@@ -67,8 +71,14 @@ function Shell({ chatUi }: { chatUi: ChatUiStore }) {
   const connection = useRealtime(chatUi)
   return (
     <div className="min-h-screen">
+      <a
+        href="#main-content"
+        className="sr-only z-50 rounded-md bg-background px-3 py-2 text-sm font-medium shadow focus:not-sr-only focus:fixed focus:top-3 focus:left-3"
+      >
+        Skip to content
+      </a>
       <AppHeader connection={connection} />
-      <main>
+      <main id="main-content" tabIndex={-1} className="outline-none">
         <Outlet />
       </main>
       <ChatPanel />

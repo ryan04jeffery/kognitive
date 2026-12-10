@@ -2,7 +2,6 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { useState } from 'react'
 import { createBrowserRouter, RouterProvider } from 'react-router'
 import { Toaster } from '@/components/ui/sonner'
-import { TooltipProvider } from '@/components/ui/tooltip'
 import { ApiError } from '@/lib/api'
 import { LandingPage } from '@/pages/landing-page'
 import { NotFoundPage } from '@/pages/not-found-page'
@@ -87,10 +86,8 @@ export default function App() {
   )
   return (
     <QueryClientProvider client={queryClient}>
-      <TooltipProvider delayDuration={200}>
-        <RouterProvider router={router} />
-        <Toaster position="bottom-right" richColors closeButton />
-      </TooltipProvider>
+      <RouterProvider router={router} />
+      <Toaster position="bottom-right" richColors closeButton />
     </QueryClientProvider>
   )
 }
