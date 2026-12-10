@@ -87,9 +87,20 @@ export const bidViewSchema = z.object({
 })
 export type BidView = z.infer<typeof bidViewSchema>
 
+export const publicReviewSchema = z.object({
+  id: z.string(),
+  rating: z.number().int(),
+  body: z.string(),
+  createdAt: z.iso.datetime(),
+  author: userRefSchema,
+})
+export type PublicReview = z.infer<typeof publicReviewSchema>
+
 export const auctionDetailSchema = auctionSummarySchema.extend({
   description: z.string(),
   bids: z.array(bidViewSchema),
+  /** Approved reviews only. */
+  reviews: z.array(publicReviewSchema),
 })
 export type AuctionDetail = z.infer<typeof auctionDetailSchema>
 
@@ -249,6 +260,12 @@ export interface ServerToClientEvents {
   'auction:won': (payload: { auctionId: string; auctionTitle: string; amount: number }) => void
   'chat:message': (message: ChatMessage) => void
   announcement: (announcement: Announcement) => void
+  /** A new auction exists (created or relisted); clients refresh their lists. */
+  'auction:created': (auction: AuctionCore) => void
+  /** An upcoming auction was withdrawn by an admin. */
+  'auction:deleted': (payload: { auctionId: string }) => void
+  /** The user's own profile changed (team, role, name); clients refetch it. */
+  'profile:updated': () => void
 }
 
 // eslint-disable-next-line @typescript-eslint/no-empty-object-type

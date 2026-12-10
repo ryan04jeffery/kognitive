@@ -3,6 +3,7 @@ import { listAuctionsQuerySchema } from '@kognitive/shared'
 import type { ScopedDb } from '../../db/scoped'
 import type { Prisma } from '../../generated/prisma/client'
 import { notFound } from '../../http/errors'
+import { toUserRef } from '../users/users.serialize'
 import {
   auctionCoreInclude,
   bidInclude,
@@ -70,6 +71,11 @@ export async function getAuctionDetail(db: ScopedDb, viewerId: string, auctionId
       ...auctionCoreInclude,
       ...viewerInclude(viewerId),
       bids: { orderBy: { createdAt: 'desc' }, include: bidInclude },
+      reviews: {
+        where: { status: 'APPROVED' },
+        orderBy: { createdAt: 'desc' },
+        include: bidInclude,
+      },
     },
   })
   if (!auction) throw notFound('Auction')
@@ -77,6 +83,13 @@ export async function getAuctionDetail(db: ScopedDb, viewerId: string, auctionId
     ...toAuctionSummary(auction),
     description: auction.description,
     bids: auction.bids.map(toBidView),
+    reviews: auction.reviews.map((r) => ({
+      id: r.id,
+      rating: r.rating,
+      body: r.body,
+      createdAt: r.createdAt.toISOString(),
+      author: toUserRef(r.user),
+    })),
   }
   return detail
 }

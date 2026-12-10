@@ -8,7 +8,7 @@ A real-time team auction platform with per-visitor sandboxed demos.
 
 ## Tech stack
 
-- **Client:** React, Vite, TypeScript, Tailwind CSS
+- **Client:** React, Vite, TypeScript, Tailwind CSS, shadcn/ui, TanStack Query, Recharts
 - **Server:** Node.js, Express, TypeScript, Socket.IO, Zod
 - **Database:** MySQL via Prisma
 - **Tooling:** npm workspaces, Vitest, oxlint, Prettier, GitHub Actions
@@ -81,7 +81,42 @@ sandbox: `sbx:{id}:global` (bids, auction status, global chat, announcements),
 changes). Messages are sent over HTTP (validated, size-limited and rate-limited) and fanned out to
 the right room; chat history is stored and paged with a `(createdAt, id)` cursor. An integration
 test runs real socket clients against a live server to prove team messages reach only that team
-and nothing crosses between sandboxes.
+and nothing crosses between sandboxes. When an admin moves someone to another team, their open
+connections switch team rooms on the spot, with no reconnect needed.
+
+## Admin dashboard and winners
+
+Admins get a dashboard at `/s/:id/admin`:
+
+- **Overview:** KPIs, bids per hour, sales by day, spend by category, a team leaderboard and top
+  bidders. It refreshes as bids arrive.
+- **Auctions:** create, schedule, edit and delete.
+- **Users:** add people, edit them, move them between teams and set balances.
+- **Teams:** create, rename, recolour and delete.
+- **Unsold items:** relist an item, or reassign it to a bidder at a set price.
+- **Reviews:** approve or reject.
+
+Every money change goes through the same ledger as bidding:
+
+- A balance set by an admin is a signed `ADJUST`.
+- A reassignment is charged as `HOLD` then `CAPTURE`, exactly like a won bid.
+
+So the per-user ledger invariant still holds, and the tests check it after each admin action.
+
+Edits use the auction's version number, so they can't silently interleave with a bid. Once
+someone has bid, the start time and starting bid are locked.
+
+Winners get a **My wins** page. There they choose pickup or campus courier and leave a 1–5 star
+review. Reviews appear on the item page once an admin approves them.
+
+The charts follow a few fixed rules:
+
+- One validated brand hue.
+- Thin columns with rounded data-ends.
+- Hairline grids.
+- Selective labels: only the peak value.
+- A hover tooltip.
+- A "Show table" view, so no number is hover-only.
 
 Seed data is generated relative to the moment a sandbox is created, never from hard-coded dates.
 The generator replays a simulated bidding history under the real all-or-nothing rule, so every

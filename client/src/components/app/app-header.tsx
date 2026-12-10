@@ -1,4 +1,4 @@
-import { ChevronDown, LogOut, MessagesSquare, Users } from 'lucide-react'
+import { ChevronDown, LayoutDashboard, LogOut, MessagesSquare, Trophy, Users } from 'lucide-react'
 import { Link, NavLink, useNavigate } from 'react-router'
 import { Button } from '@/components/ui/button'
 import {
@@ -48,18 +48,26 @@ export function AppHeader({ connection }: { connection: ConnectionState }) {
         </Link>
 
         <nav aria-label="Main" className="hidden items-center gap-1 sm:flex">
-          <NavLink
-            to={path()}
-            end
-            className={({ isActive }) =>
-              cn(
-                'rounded-md px-3 py-1.5 text-sm font-medium transition hover:bg-accent hover:text-accent-foreground',
-                isActive ? 'text-foreground' : 'text-muted-foreground',
-              )
-            }
-          >
-            Auctions
-          </NavLink>
+          {[
+            { to: path(), label: 'Auctions', end: true },
+            me.role === 'ADMIN'
+              ? { to: path('/admin'), label: 'Dashboard', end: false }
+              : { to: path('/wins'), label: 'My wins', end: false },
+          ].map((link) => (
+            <NavLink
+              key={link.label}
+              to={link.to}
+              end={link.end}
+              className={({ isActive }) =>
+                cn(
+                  'rounded-md px-3 py-1.5 text-sm font-medium transition hover:bg-accent hover:text-accent-foreground',
+                  isActive ? 'text-foreground' : 'text-muted-foreground',
+                )
+              }
+            >
+              {link.label}
+            </NavLink>
+          ))}
         </nav>
 
         <div className="ml-auto flex items-center gap-1 sm:gap-2">
@@ -139,6 +147,13 @@ export function AppHeader({ connection }: { connection: ConnectionState }) {
                 </p>
               </DropdownMenuLabel>
               <DropdownMenuSeparator />
+              <DropdownMenuItem
+                className="sm:hidden"
+                onSelect={() => navigate(path(me.role === 'ADMIN' ? '/admin' : '/wins'))}
+              >
+                {me.role === 'ADMIN' ? <LayoutDashboard /> : <Trophy />}
+                {me.role === 'ADMIN' ? 'Dashboard' : 'My wins'}
+              </DropdownMenuItem>
               <DropdownMenuItem onSelect={switchPersona}>
                 <Users /> Switch persona
               </DropdownMenuItem>

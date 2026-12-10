@@ -9,7 +9,7 @@ import { cn } from '@/lib/utils'
 
 const statusLabel = { LEADING: 'Leading', OUTBID: 'Outbid', WON: 'Won' } as const
 
-export function BidHistory({ bids }: { bids: BidView[] }) {
+export function BidHistory({ bids, ended = false }: { bids: BidView[]; ended?: boolean }) {
   const { me } = useSignedInSession()
   const now = useServerNow()
 
@@ -21,7 +21,7 @@ export function BidHistory({ bids }: { bids: BidView[] }) {
       {bids.length === 0 ? (
         <div className="flex flex-col items-center gap-2 px-5 py-10 text-center text-sm text-muted-foreground">
           <Gavel className="size-6" />
-          No bids yet. Be the first.
+          {ended ? 'Nobody bid on this one.' : 'No bids yet. Be the first.'}
         </div>
       ) : (
         <ol className="max-h-96 divide-y overflow-y-auto" aria-live="polite">

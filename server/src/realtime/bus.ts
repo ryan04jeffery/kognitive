@@ -22,9 +22,19 @@ export interface RealtimeBus {
     event: E,
     ...args: Parameters<ServerToClientEvents[E]>
   ): void
+  /** Moves a user's open connections from one team room to another (either may be null). */
+  moveUserTeam(
+    sandboxId: string,
+    userId: string,
+    fromTeamId: string | null,
+    toTeamId: string | null,
+  ): void
 }
 
-type Emitter = { to(room: string): { emit(event: string, ...args: unknown[]): unknown } }
+type Emitter = {
+  to(room: string): { emit(event: string, ...args: unknown[]): unknown }
+  in(room: string): { socketsJoin(room: string): void; socketsLeave(room: string): void }
+}
 
 export function createSocketBus(io: Emitter): RealtimeBus {
   return {
@@ -34,6 +44,11 @@ export function createSocketBus(io: Emitter): RealtimeBus {
       io.to(socketRooms.user(sandboxId, userId)).emit(event, ...args),
     toTeam: (sandboxId, teamId, event, ...args) =>
       io.to(socketRooms.team(sandboxId, teamId)).emit(event, ...args),
+    moveUserTeam: (sandboxId, userId, fromTeamId, toTeamId) => {
+      const sockets = io.in(socketRooms.user(sandboxId, userId))
+      if (fromTeamId) sockets.socketsLeave(socketRooms.team(sandboxId, fromTeamId))
+      if (toTeamId) sockets.socketsJoin(socketRooms.team(sandboxId, toTeamId))
+    },
   }
 }
 
@@ -43,9 +58,16 @@ export interface RecordedEvent {
   payload: unknown
 }
 
+export interface RecordedMove {
+  userId: string
+  fromTeamId: string | null
+  toTeamId: string | null
+}
+
 /** Test double that records every emitted event. */
 export function createRecordingBus() {
   const events: RecordedEvent[] = []
+  const moves: RecordedMove[] = []
   const bus: RealtimeBus = {
     toSandbox: (sandboxId, event, ...args) =>
       events.push({ room: socketRooms.sandbox(sandboxId), event, payload: args[0] }),
@@ -53,6 +75,8 @@ export function createRecordingBus() {
       events.push({ room: socketRooms.user(sandboxId, userId), event, payload: args[0] }),
     toTeam: (sandboxId, teamId, event, ...args) =>
       events.push({ room: socketRooms.team(sandboxId, teamId), event, payload: args[0] }),
+    moveUserTeam: (_sandboxId, userId, fromTeamId, toTeamId) =>
+      moves.push({ userId, fromTeamId, toTeamId }),
   }
-  return { bus, events }
+  return { bus, events, moves }
 }
