@@ -38,10 +38,10 @@ export async function expectAccessible(page: Page) {
 /** Landing page -> new demo sandbox -> past the welcome dialog -> signed in as `persona`. */
 export async function startDemoAs(page: Page, persona: RegExp) {
   await page.goto('/')
-  await page.getByRole('button', { name: /explore the live demo/i }).click()
+  await page.getByRole('button', { name: /open the live demo/i }).click()
   await page.getByRole('dialog', { name: /welcome/i }).waitFor()
   await page.getByRole('button', { name: 'Start exploring' }).click()
-  await page.getByText('Who would you like to be?').waitFor()
+  await page.getByText('Who are you today?').waitFor()
   const sandboxUrl = page.url()
   await page.getByRole('button', { name: persona }).click()
   return sandboxUrl

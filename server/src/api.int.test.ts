@@ -3,6 +3,7 @@ import {
   auctionSummarySchema,
   createSessionResponseSchema,
   meSchema,
+  minimumBid,
   personaSchema,
   placeBidResponseSchema,
   type AuctionSummary,
@@ -146,9 +147,9 @@ describe('auctions API', () => {
     for (const { token, me } of sessions) {
       const auction = live.find(
         (a) =>
+          a.team.id === me.team?.id &&
           a.leader?.id !== me.id &&
-          me.availableBalance >= a.startingBid &&
-          me.availableBalance > (a.currentBid ?? 0),
+          me.availableBalance >= minimumBid(a),
       )
       if (auction) {
         pick = { token, balance: me.availableBalance, auction }
@@ -157,15 +158,16 @@ describe('auctions API', () => {
     }
     expect(pick).toBeDefined()
     const { token, balance, auction } = pick!
+    const amount = minimumBid(auction)
 
     const res = await request(app)
       .post(`/api/s/${sandboxId}/auctions/${auction.id}/bids`)
       .set('Authorization', `Bearer ${token}`)
-      .send({ expectedAmount: balance })
+      .send({ amount })
       .expect(201)
     const body = placeBidResponseSchema.parse(res.body)
-    expect(body.auction.currentBid).toBe(balance)
-    expect(body.balance.availableBalance).toBe(0)
+    expect(body.auction.currentBid).toBe(amount)
+    expect(body.balance.availableBalance).toBe(balance - amount)
 
     expect(events).toContainEqual(
       expect.objectContaining({ room: `sbx:${sandboxId}:global`, event: 'bid:placed' }),
@@ -179,7 +181,7 @@ describe('auctions API', () => {
           .expect(200)
       ).body,
     )
-    expect(detail.bids[0]).toMatchObject({ amount: balance, status: 'LEADING' })
+    expect(detail.bids[0]).toMatchObject({ amount, status: 'LEADING' })
   })
 
   it('returns a typed error code when a bid breaks the rules', async () => {
@@ -197,7 +199,7 @@ describe('auctions API', () => {
     const res = await request(app)
       .post(`/api/s/${sandboxId}/auctions/${auction!.id}/bids`)
       .set('Authorization', `Bearer ${token}`)
-      .send({ expectedAmount: 100 })
+      .send({ amount: 100 })
       .expect(403)
     expect(res.body.error.code).toBe('ADMIN_CANNOT_BID')
   })

@@ -19,11 +19,13 @@ import {
   SelectValue,
 } from '@/components/ui/select'
 import { Textarea } from '@/components/ui/textarea'
+import { swatch } from '@/components/app/palette'
+import { cn } from '@/lib/utils'
 import { ApiError, firstLine } from '@/lib/api'
 import { serverNow } from '@/lib/clock'
 import { fromLocalInput, toLocalInput } from '@/lib/format'
 import { FormField } from './form-field'
-import { useAdminMutation } from './queries'
+import { useAdminMutation, useTeams } from './queries'
 
 const HOUR = 3_600_000
 
@@ -33,6 +35,7 @@ const blank = () => {
     title: '',
     description: '',
     category: 'Tech' as string,
+    teamId: '',
     marketValue: '',
     startingBid: '',
     startsAt: toLocalInput(new Date(start)),
@@ -44,6 +47,7 @@ const fromAuction = (a: AdminAuction) => ({
   title: a.title,
   description: a.description,
   category: a.category,
+  teamId: a.team.id,
   marketValue: String(a.marketValue),
   startingBid: String(a.startingBid),
   startsAt: toLocalInput(a.startsAt),
@@ -60,6 +64,7 @@ export function AuctionFormDialog({
   open: boolean
   onOpenChange: (open: boolean) => void
 }) {
+  const teams = useTeams()
   const [form, setForm] = useState(() => (auction ? fromAuction(auction) : blank()))
   const [error, setError] = useState<string | null>(null)
   const set = (field: keyof typeof form) => (value: string) =>
@@ -87,6 +92,7 @@ export function AuctionFormDialog({
     setError(null)
     const startsAt = fromLocalInput(form.startsAt)
     const endsAt = fromLocalInput(form.endsAt)
+    if (!form.teamId) return setError('Choose the team this auction is for')
     if (!startsAt || !endsAt) return setError('Pick a start and end time')
     if (Date.parse(endsAt) <= Date.parse(startsAt))
       return setError('The auction must end after it starts')
@@ -96,6 +102,7 @@ export function AuctionFormDialog({
         title: form.title.trim(),
         description: form.description.trim(),
         category: form.category as CreateAuctionInput['category'],
+        teamId: form.teamId,
         marketValue: Number(form.marketValue),
         startingBid: Number(form.startingBid),
         startsAt,
@@ -117,7 +124,7 @@ export function AuctionFormDialog({
             <DialogDescription>
               {auction
                 ? bidLocked
-                  ? 'People have bid on this, so its start time and starting bid are fixed.'
+                  ? 'People have bid on this, so its team, start time and starting bid are fixed.'
                   : 'Changes show up for everyone straight away.'
                 : 'Starts live immediately if the start time has already passed.'}
             </DialogDescription>
@@ -143,6 +150,34 @@ export function AuctionFormDialog({
               minLength={10}
               maxLength={2000}
             />
+          </FormField>
+
+          <FormField id="a-team" label="Team">
+            {teams.data && teams.data.length === 0 ? (
+              <p className="rounded-md border border-dashed p-3 text-sm text-muted-foreground">
+                Only one team can bid on each auction. Create a team on the Teams page first.
+              </p>
+            ) : (
+              <Select value={form.teamId} onValueChange={set('teamId')} disabled={bidLocked}>
+                <SelectTrigger id="a-team" className="w-full">
+                  <SelectValue placeholder="Who can bid on this?" />
+                </SelectTrigger>
+                <SelectContent>
+                  {teams.data?.map((t) => (
+                    <SelectItem key={t.id} value={t.id}>
+                      <span
+                        className={cn('size-2 rounded-full', swatch(t.color).solid)}
+                        aria-hidden
+                      />
+                      {t.name}
+                      <span className="text-muted-foreground">
+                        {t.members.length} {t.members.length === 1 ? 'member' : 'members'}
+                      </span>
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            )}
           </FormField>
 
           <div className="grid gap-4 sm:grid-cols-3">

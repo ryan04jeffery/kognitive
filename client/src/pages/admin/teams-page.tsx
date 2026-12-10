@@ -55,8 +55,8 @@ export function TeamsPage() {
         <ErrorState message={error.message} onRetry={() => void refetch()} />
       ) : isPending ? (
         <div className="grid gap-4 sm:grid-cols-2">
-          <Skeleton className="h-40 rounded-xl" />
-          <Skeleton className="h-40 rounded-xl" />
+          <Skeleton className="h-40 rounded-lg" />
+          <Skeleton className="h-40 rounded-lg" />
         </div>
       ) : data.length === 0 ? (
         <EmptyState icon={UsersRound} title="No teams yet">

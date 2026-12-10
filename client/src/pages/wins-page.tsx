@@ -34,7 +34,7 @@ export function WinsPage() {
         {error ? (
           <ErrorState message={error.message} onRetry={() => void refetch()} />
         ) : isPending ? (
-          <Skeleton className="h-56 rounded-xl" />
+          <Skeleton className="h-56 rounded-lg" />
         ) : data.length === 0 ? (
           <EmptyState icon={Trophy} title="No wins yet">
             When an auction you're leading ends, it lands here.{' '}

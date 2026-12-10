@@ -20,6 +20,12 @@ const toAdminAuction = (a: AuctionCoreRow): AdminAuction => ({
   relistedFromId: a.relistedFromId,
 })
 
+/** The team an auction is for must exist in this sandbox. */
+async function assertTeam(db: Pick<ScopedDb, 'team'>, teamId: string) {
+  const team = await db.team.findUnique({ where: { id: teamId } })
+  if (!team) throw new AppError(400, 'VALIDATION_ERROR', 'Choose a team that exists')
+}
+
 const fetchAdminAuction = async (db: Pick<ScopedDb, 'auction'>, id: string) =>
   toAdminAuction(await db.auction.findUniqueOrThrow({ where: { id }, include: auctionCoreInclude }))
 
@@ -45,6 +51,7 @@ export async function createAuction(db: ScopedDb, input: CreateAuctionInput, now
   if (endsAt <= now) throw new AppError(400, 'VALIDATION_ERROR', 'The end time is in the past')
   if (input.startingBid > input.marketValue * 2)
     throw new AppError(400, 'VALIDATION_ERROR', 'Starting bid is more than twice the market value')
+  await assertTeam(db, input.teamId)
 
   const auction = await db.auction.create({
     data: {
@@ -52,6 +59,7 @@ export async function createAuction(db: ScopedDb, input: CreateAuctionInput, now
       title: input.title,
       description: input.description,
       category: input.category,
+      teamId: input.teamId,
       imageUrl: input.imageUrl ?? null,
       marketValue: input.marketValue,
       startingBid: input.startingBid,
@@ -93,6 +101,10 @@ export async function updateAuction(
     input.startingBid !== auction.startingBid
   )
     throw conflict('Bids have been placed, so the starting bid is fixed')
+  if (input.teamId !== undefined && input.teamId !== auction.teamId) {
+    if (auction.bidCount > 0) throw conflict('Bids have been placed, so the team is fixed')
+    await assertTeam(db, input.teamId)
+  }
   if (endsAt <= startsAt)
     throw new AppError(400, 'VALIDATION_ERROR', 'The auction must end after it starts')
   if (endsAt <= now) throw new AppError(400, 'VALIDATION_ERROR', 'The end time is in the past')
@@ -103,6 +115,7 @@ export async function updateAuction(
       title: input.title,
       description: input.description,
       category: input.category,
+      teamId: input.teamId,
       imageUrl: input.imageUrl,
       marketValue: input.marketValue,
       startingBid: input.startingBid,
@@ -161,6 +174,7 @@ export async function relistAuction(
         title: original.title,
         description: original.description,
         category: original.category,
+        teamId: original.teamId,
         imageUrl: original.imageUrl,
         marketValue: original.marketValue,
         startingBid: input.startingBid ?? original.startingBid,
@@ -187,6 +201,8 @@ export async function reassignAuction(db: ScopedDb, auctionId: string, input: Re
     const auction = assertUnsold(await tx.auction.findUnique({ where: { id: auctionId } }))
     const user = await tx.user.findUnique({ where: { id: input.userId } })
     if (!user) throw notFound('User')
+    if (user.teamId !== auction.teamId)
+      throw conflict(`${user.displayName} isn't in the team this item is for`, 'WRONG_TEAM')
     if (user.availableBalance < input.price)
       throw conflict(
         `${user.displayName} only has ${user.availableBalance} KogBucks available`,

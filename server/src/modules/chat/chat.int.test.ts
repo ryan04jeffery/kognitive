@@ -72,7 +72,7 @@ describe('chat', () => {
   })
 
   it('refuses team chat for users without a team', async () => {
-    const loner = await s.bidder(0)
+    const loner = await s.bidder(0, 'Loner', null)
     const res = await post(await tokenFor(loner.id), 'team', { body: 'hello?' })
     expect(res.status).toBe(403)
     expect(res.body.error.code).toBe('NO_TEAM')

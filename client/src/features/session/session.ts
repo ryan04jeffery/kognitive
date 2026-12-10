@@ -7,8 +7,6 @@ export interface SessionValue {
   me: Me | undefined
   /** Starts a session in this tab as the given persona. */
   signIn: (userId: string) => Promise<Me>
-  /** Starts a session with an email one-time code. */
-  signInWithCode: (email: string, code: string) => Promise<Me>
   signOut: () => void
   /** Path helper scoped to this sandbox, e.g. path('/auctions'). */
   path: (p?: string) => string

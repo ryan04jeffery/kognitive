@@ -2,6 +2,7 @@ import type { AdminAuction, AuctionStatus } from '@kognitive/shared'
 import { Gavel, MoreHorizontal, Pencil, Plus, Trash2 } from 'lucide-react'
 import { useState } from 'react'
 import { Link } from 'react-router'
+import { TeamTag } from '@/components/app/team-tag'
 import { StatusBadge } from '@/components/app/auction-status'
 import { KogAmount } from '@/components/app/kog-amount'
 import { EmptyState, ErrorState } from '@/components/app/page-states'
@@ -82,7 +83,7 @@ export function AuctionsAdminPage() {
       {error ? (
         <ErrorState message={error.message} onRetry={() => void refetch()} />
       ) : isPending ? (
-        <Skeleton className="h-96 rounded-xl" />
+        <Skeleton className="h-96 rounded-lg" />
       ) : rows.length === 0 ? (
         <EmptyState icon={Gavel} title="Nothing here">
           Create an auction to get bidding started.
@@ -113,7 +114,9 @@ export function AuctionsAdminPage() {
                     >
                       {a.title}
                     </Link>
-                    <span className="text-xs text-muted-foreground">{a.category}</span>
+                    <span className="flex items-center gap-2 text-xs text-muted-foreground">
+                      {a.category} <TeamTag team={a.team} />
+                    </span>
                   </TableCell>
                   <TableCell>
                     <StatusBadge auction={a} />

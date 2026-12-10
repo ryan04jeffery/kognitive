@@ -5,10 +5,17 @@ import { toUserRef } from '../users/users.serialize'
 const userRefSelect = { select: { id: true, displayName: true, avatarColor: true } } as const
 
 /** Relations needed to render an auction for anyone. */
-export const auctionCoreInclude = { currentLeader: userRefSelect, winner: userRefSelect } as const
+const teamRefSelect = { select: { id: true, name: true, color: true } } as const
+
+export const auctionCoreInclude = {
+  team: teamRefSelect,
+  currentLeader: userRefSelect,
+  winner: userRefSelect,
+} as const
 
 type UserRefRow = Pick<User, 'id' | 'displayName' | 'avatarColor'>
 export type AuctionCoreRow = Auction & {
+  team: { id: string; name: string; color: string }
   currentLeader: UserRefRow | null
   winner: UserRefRow | null
 }
@@ -26,6 +33,7 @@ export const toAuctionCore = (a: AuctionCoreRow): AuctionCore => ({
   id: a.id,
   title: a.title,
   category: a.category,
+  team: a.team,
   imageUrl: a.imageUrl,
   marketValue: a.marketValue,
   startingBid: a.startingBid,

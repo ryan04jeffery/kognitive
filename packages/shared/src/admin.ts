@@ -47,6 +47,7 @@ const auctionFields = z.object({
   title: trimmed(3, 120, 'Title'),
   description: trimmed(10, 2000, 'Description'),
   category: z.enum(AUCTION_CATEGORIES),
+  teamId: z.string().min(1, 'Choose the team this auction is for'),
   imageUrl: z
     .url({ protocol: /^https$/ })
     .max(500)

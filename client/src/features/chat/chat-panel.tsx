@@ -293,7 +293,7 @@ function Composer({ channel, onSent }: { channel: ChatChannel; onSent: () => voi
         submit()
       }}
     >
-      <div className="flex items-end gap-2 rounded-xl border bg-background p-1.5 focus-within:ring-2 focus-within:ring-ring/50">
+      <div className="flex items-end gap-2 rounded-lg border bg-background p-1.5 focus-within:ring-2 focus-within:ring-ring/50">
         <label htmlFor={`composer-${channel}`} className="sr-only">
           {channel === 'global' ? 'Message everyone' : 'Message your team'}
         </label>

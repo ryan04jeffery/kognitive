@@ -50,7 +50,7 @@ export function ReviewsPage() {
       {error ? (
         <ErrorState message={error.message} onRetry={() => void refetch()} />
       ) : isPending ? (
-        <Skeleton className="h-48 rounded-xl" />
+        <Skeleton className="h-48 rounded-lg" />
       ) : data.length === 0 ? (
         <EmptyState
           icon={MessageSquareQuote}

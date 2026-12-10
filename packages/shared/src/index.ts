@@ -1,4 +1,5 @@
 export * from './demo'
 export * from './admin'
 export * from './api'
+export * from './bidding'
 export * from './health'

@@ -13,25 +13,34 @@ export async function createScenario(prisma: BasePrismaClient) {
   const sandbox = await createSandbox(prisma, { kind: 'BLANK' })
   const db = scopeToSandbox(prisma, sandbox.id)
   const admin = await db.user.findFirstOrThrow({ where: { role: 'ADMIN' } })
+  // Bidders and auctions join this team unless a test says otherwise, so they can bid by default.
+  const homeTeam = await db.team.create({
+    data: { sandboxId: sandbox.id, name: 'Home team', color: 'sky' },
+  })
 
   return {
     sandboxId: sandbox.id,
     db,
     admin,
-    /** A bidder with `balance` KogBucks granted (and recorded in the ledger). */
+    homeTeam,
+    /**
+     * A bidder with `balance` KogBucks granted (and recorded in the ledger). Joins the home team
+     * unless `teamId` is given (`null` for no team).
+     */
     async bidder(
       balance: number,
       name = `Bidder ${createId().slice(0, 6)}`,
-      teamId: string | null = null,
+      teamId: string | null = homeTeam.id,
     ) {
       return createBidder(db, balance, name, teamId)
     },
     async team(name = `Team ${createId().slice(0, 6)}`) {
       return db.team.create({ data: { sandboxId: db.$sandboxId, name, color: 'violet' } })
     },
-    async liveAuction(options: { startingBid?: number; endsInMs?: number } = {}) {
+    async liveAuction(options: { startingBid?: number; endsInMs?: number; teamId?: string } = {}) {
       const now = Date.now()
       return createAuction(db, {
+        teamId: options.teamId ?? homeTeam.id,
         status: 'LIVE',
         startsAt: new Date(now - 10 * MINUTE),
         endsAt: new Date(now + (options.endsInMs ?? 30 * MINUTE)),
@@ -41,6 +50,7 @@ export async function createScenario(prisma: BasePrismaClient) {
     async upcomingAuction(startsInMs = 30 * MINUTE) {
       const now = Date.now()
       return createAuction(db, {
+        teamId: homeTeam.id,
         status: 'UPCOMING',
         startsAt: new Date(now + startsInMs),
         endsAt: new Date(now + startsInMs + 60 * MINUTE),
@@ -78,7 +88,13 @@ async function createBidder(
 
 async function createAuction(
   db: ScopedDb,
-  input: { status: 'LIVE' | 'UPCOMING'; startsAt: Date; endsAt: Date; startingBid: number },
+  input: {
+    teamId: string
+    status: 'LIVE' | 'UPCOMING'
+    startsAt: Date
+    endsAt: Date
+    startingBid: number
+  },
 ) {
   return db.auction.create({
     data: {

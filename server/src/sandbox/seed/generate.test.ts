@@ -1,3 +1,4 @@
+import { minimumBid } from '@kognitive/shared'
 import { describe, expect, it } from 'vitest'
 import { generateSandboxData, type SeedData } from './generate'
 
@@ -76,7 +77,7 @@ describe('generateSandboxData: DEMO', () => {
   })
 
   it.each(seeds)(
-    'makes every bid all-or-nothing: the bidder’s entire available balance (seed %i)',
+    'follows the bidding rule: at least the minimum, never more than was available (seed %i)',
     (seed) => {
       const data = demo(seed)
       // Replay the ledger and record, for every HOLD, the balance the bidder had just before it.
@@ -95,7 +96,22 @@ describe('generateSandboxData: DEMO', () => {
         available.set(entry.userId, before + delta)
       }
       expect(holds.length).toBe(data.bids.length)
-      for (const hold of holds) expect(hold.amount).toBe(hold.availableBefore)
+      for (const hold of holds) expect(hold.amount).toBeLessThanOrEqual(hold.availableBefore)
+
+      for (const auction of data.auctions) {
+        const bids = data.bids
+          .filter((b) => b.auctionId === auction.id)
+          .sort((a, b) => a.createdAt.getTime() - b.createdAt.getTime())
+        let current: number | null = null
+        for (const bid of bids) {
+          expect(bid.amount).toBeGreaterThanOrEqual(
+            minimumBid({ currentBid: current, startingBid: auction.startingBid }),
+          )
+          current = bid.amount
+        }
+        // Prices stay in a believable range around the item's value.
+        expect(current ?? 0).toBeLessThanOrEqual(auction.marketValue * 1.25)
+      }
     },
   )
 

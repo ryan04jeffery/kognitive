@@ -7,7 +7,7 @@ const envSchema = z
     NODE_ENV: z.enum(['development', 'test', 'production']).default('development'),
     PORT: z.coerce.number().int().positive().default(4000),
     DATABASE_URL: z.url({ protocol: /^mysql$/ }),
-    /** Hops of reverse proxy to trust for the client IP (1 on Railway). */
+    /** Hops of reverse proxy to trust for the client IP (1 behind Caddy). */
     TRUST_PROXY: z.coerce.number().int().min(0).default(0),
     /** Salt for hashing visitor IPs; set a long random value in production. */
     IP_HASH_SALT: z.string().min(8).default(DEV_SALT),

@@ -2,7 +2,7 @@ import { config } from 'dotenv'
 import { fileURLToPath } from 'node:url'
 import { defineConfig } from 'prisma/config'
 
-// One .env at the repo root serves every workspace. Real env vars (CI, Railway) take precedence.
+// One .env at the repo root serves every workspace. Real env vars (CI, Docker) take precedence.
 config({ path: fileURLToPath(new URL('../.env', import.meta.url)), quiet: true })
 
 export default defineConfig({

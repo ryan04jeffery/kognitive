@@ -69,7 +69,7 @@ export function UsersPage() {
       {error ? (
         <ErrorState message={error.message} onRetry={() => void refetch()} />
       ) : isPending ? (
-        <Skeleton className="h-96 rounded-xl" />
+        <Skeleton className="h-96 rounded-lg" />
       ) : data.length === 0 ? (
         <EmptyState icon={Users} title="No users yet" />
       ) : (

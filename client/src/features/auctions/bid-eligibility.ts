@@ -1,20 +1,20 @@
-import type { AuctionCore, Me } from '@kognitive/shared'
+import { type AuctionCore, type Me, minimumBid } from '@kognitive/shared'
 
 export type BidEligibility =
-  | { canBid: true; amount: number }
+  | { canBid: true; minimum: number; maximum: number }
   | {
       canBid: false
-      reason: 'not-live' | 'admin' | 'leading' | 'no-balance' | 'too-low'
+      reason: 'not-live' | 'admin' | 'other-team' | 'leading' | 'too-low'
       message: string
     }
 
 /**
- * Mirrors the server's all-or-nothing rules so the UI can explain *why* a user can or cannot bid.
- * The server remains the authority; this only drives the interface.
+ * Mirrors the server's bidding rule so the UI can offer a valid range and explain *why* a user
+ * can't bid. The server remains the authority; this only drives the interface.
  */
 export function bidEligibility(
-  auction: Pick<AuctionCore, 'status' | 'currentBid' | 'startingBid' | 'leader'>,
-  me: Pick<Me, 'id' | 'role' | 'availableBalance' | 'heldBalance'>,
+  auction: Pick<AuctionCore, 'status' | 'currentBid' | 'startingBid' | 'leader' | 'team'>,
+  me: Pick<Me, 'id' | 'role' | 'team' | 'availableBalance' | 'heldBalance'>,
 ): BidEligibility {
   if (auction.status !== 'LIVE') {
     return {
@@ -30,36 +30,35 @@ export function bidEligibility(
     return {
       canBid: false,
       reason: 'admin',
-      message: 'Admins run auctions but cannot bid. Switch to a bidder persona to try bidding.',
+      message: 'Admins run auctions but can’t bid. Switch to a bidder to try it.',
+    }
+  }
+  if (me.team?.id !== auction.team.id) {
+    return {
+      canBid: false,
+      reason: 'other-team',
+      message: me.team
+        ? `This lot is for ${auction.team.name} only.`
+        : `This lot is for ${auction.team.name} only. Join a team to bid.`,
     }
   }
   if (auction.leader?.id === me.id) {
     return {
       canBid: false,
       reason: 'leading',
-      message: 'You’re the highest bidder. Your bid is held until you win or are outbid.',
+      message: 'You’re the highest bidder. Your bid is held until you win or someone outbids you.',
     }
   }
-  if (me.availableBalance <= 0) {
-    return {
-      canBid: false,
-      reason: 'no-balance',
-      message:
-        me.heldBalance > 0
-          ? 'All your KogBucks are held by your leading bids. If you’re outbid, they come straight back.'
-          : 'You have no KogBucks available right now.',
-    }
-  }
-  const toBeat = auction.currentBid ?? auction.startingBid - 1
-  if (me.availableBalance <= toBeat) {
+  const minimum = minimumBid(auction)
+  if (me.availableBalance < minimum) {
     return {
       canBid: false,
       reason: 'too-low',
       message:
-        auction.currentBid === null
-          ? 'Your available balance is below the starting bid.'
-          : 'Your available balance doesn’t beat the current bid.',
+        me.heldBalance > 0
+          ? `The minimum bid is ${minimum}, more than you have free. Some of your KogBucks are held in other bids and come back if you’re outbid.`
+          : `The minimum bid is ${minimum}, more than you have available.`,
     }
   }
-  return { canBid: true, amount: me.availableBalance }
+  return { canBid: true, minimum, maximum: me.availableBalance }
 }
