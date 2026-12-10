@@ -3,6 +3,7 @@ import { Outlet, useParams, useSearchParams } from 'react-router'
 import { AppHeader } from '@/components/app/app-header'
 import { ChatPanel } from '@/features/chat/chat-panel'
 import { ChatUiContext, createChatUiStore, type ChatUiStore } from '@/features/chat/chat-ui-store'
+import { WelcomeDialog } from '@/features/demo/welcome-dialog'
 import { useRealtime } from '@/features/realtime/use-realtime'
 import { useSession } from '@/features/session/session'
 import { SessionProvider } from '@/features/session/session-context'
@@ -14,6 +15,7 @@ export function SandboxLayout() {
     // Keyed so moving to a different sandbox resets all session state.
     <SessionProvider key={sandboxId} sandboxId={sandboxId}>
       <SignedInGate />
+      <WelcomeDialog />
     </SessionProvider>
   )
 }

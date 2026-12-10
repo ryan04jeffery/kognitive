@@ -118,6 +118,29 @@ The charts follow a few fixed rules:
 - A hover tooltip.
 - A "Show table" view, so no number is hover-only.
 
+## The demo layer
+
+- **Sandboxes per visitor.** "Explore the live demo" creates a seeded sandbox and remembers it in an
+  httpOnly cookie, so the landing page can offer "Continue". The cookie is a convenience, not a
+  credential.
+- **Limits.** Creation is limited per IP per hour; IPs are stored only as salted hashes. A global cap
+  bounds the number of live sandboxes. Sandboxes idle for 24 hours are deleted with everything in
+  them. An open tab counts as activity.
+- **Personas.** Switch who you are from the **Demo** menu, or open another persona in a new tab and
+  bid against yourself. Sessions are per tab.
+- **Email sign-in.** The original app's one-time email codes also work: 6 digits, stored hashed,
+  10-minute expiry, single use, five guesses. There's no mail server, so a "demo inbox" shows the
+  code.
+- **Simulated bidders.** Four bots bid and chat, but only while someone has the sandbox open and
+  only through the same `placeBid` path as people, so every bidding guarantee applies to them too.
+  Under all-or-nothing a leading bot has nothing left to bid with, so bots short of KogBucks get an
+  allowance now and then (through the ledger, capped so they can't out-earn people). They can be
+  paused.
+- **Time controls.** "Skip to the next auction ending" and "Jump ahead 1 hour" move every unfinished
+  auction's times earlier. The normal scheduler then opens and settles them, exactly as if the time
+  had passed.
+- **Reset.** Replaces the sandbox with a freshly seeded one; other open tabs follow along.
+
 Seed data is generated relative to the moment a sandbox is created, never from hard-coded dates.
 The generator replays a simulated bidding history under the real all-or-nothing rule, so every
 user's balance matches their ledger exactly.

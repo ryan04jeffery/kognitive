@@ -39,12 +39,8 @@ export function SessionProvider({
     },
   })
 
-  const signIn = useCallback(
-    async (userId: string) => {
-      const res = await api<CreateSessionResponse>(sandboxPath(sandboxId, '/session'), {
-        method: 'POST',
-        body: { userId },
-      })
+  const accept = useCallback(
+    (res: CreateSessionResponse) => {
       const { token: newToken, me } = createSessionResponseSchema.parse(res)
       queryClient.clear()
       sessionTokens.set(sandboxId, newToken)
@@ -55,16 +51,39 @@ export function SessionProvider({
     [queryClient, sandboxId],
   )
 
+  const signIn = useCallback(
+    async (userId: string) =>
+      accept(
+        await api<CreateSessionResponse>(sandboxPath(sandboxId, '/session'), {
+          method: 'POST',
+          body: { userId },
+        }),
+      ),
+    [accept, sandboxId],
+  )
+
+  const signInWithCode = useCallback(
+    async (email: string, code: string) =>
+      accept(
+        await api<CreateSessionResponse>(sandboxPath(sandboxId, '/login-codes/verify'), {
+          method: 'POST',
+          body: { email, code },
+        }),
+      ),
+    [accept, sandboxId],
+  )
+
   const value = useMemo<SessionValue>(
     () => ({
       sandboxId,
       token,
       me: meQuery.data,
       signIn,
+      signInWithCode,
       signOut,
       path: (p = '') => `/s/${sandboxId}${p}`,
     }),
-    [sandboxId, token, meQuery.data, signIn, signOut],
+    [sandboxId, token, meQuery.data, signIn, signInWithCode, signOut],
   )
 
   return <SessionContext.Provider value={value}>{children}</SessionContext.Provider>

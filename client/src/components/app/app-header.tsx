@@ -11,6 +11,7 @@ import {
 } from '@/components/ui/dropdown-menu'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
 import { AnnouncementsMenu } from '@/features/announcements/announcements-menu'
+import { DemoMenu } from '@/features/demo/demo-menu'
 import { useChatUi, useChatUiStore } from '@/features/chat/chat-ui-store'
 import type { ConnectionState } from '@/features/realtime/use-realtime'
 import { useSignedInSession } from '@/features/session/session'
@@ -32,19 +33,19 @@ export function AppHeader({ connection }: { connection: ConnectionState }) {
   const chatUi = useChatUiStore()
   const unreadChat = useChatUi((s) => s.unread.global + s.unread.team)
 
-  const switchPersona = () => {
+  const signOutToPicker = () => {
     signOut()
     navigate(path())
   }
 
   return (
     <header className="sticky top-0 z-40 border-b bg-background/80 backdrop-blur supports-[backdrop-filter]:bg-background/70">
-      <div className="mx-auto flex h-16 max-w-7xl items-center gap-4 px-4 sm:px-6">
+      <div className="mx-auto flex h-16 max-w-7xl items-center gap-2 px-3 sm:gap-4 sm:px-6">
         <Link
           to={path()}
           className="rounded-md focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
         >
-          <Logo />
+          <Logo compact />
         </Link>
 
         <nav aria-label="Main" className="hidden items-center gap-1 sm:flex">
@@ -70,7 +71,7 @@ export function AppHeader({ connection }: { connection: ConnectionState }) {
           ))}
         </nav>
 
-        <div className="ml-auto flex items-center gap-1 sm:gap-2">
+        <div className="ml-auto flex items-center gap-0.5 sm:gap-2">
           <Tooltip>
             <TooltipTrigger asChild>
               <span
@@ -113,6 +114,7 @@ export function AppHeader({ connection }: { connection: ConnectionState }) {
             </Tooltip>
           )}
 
+          <DemoMenu />
           <AnnouncementsMenu />
           <Button
             variant="ghost"
@@ -131,12 +133,12 @@ export function AppHeader({ connection }: { connection: ConnectionState }) {
 
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
-              <Button variant="ghost" className="h-10 gap-2 rounded-full pr-2 pl-1">
+              <Button variant="ghost" className="h-10 gap-2 rounded-full px-1 sm:pr-2">
                 <UserAvatar user={me} />
                 <span className="hidden max-w-32 truncate text-sm font-medium sm:inline">
                   {me.displayName}
                 </span>
-                <ChevronDown className="size-4 text-muted-foreground" />
+                <ChevronDown className="hidden size-4 text-muted-foreground sm:block" />
               </Button>
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end" className="w-60">
@@ -154,10 +156,10 @@ export function AppHeader({ connection }: { connection: ConnectionState }) {
                 {me.role === 'ADMIN' ? <LayoutDashboard /> : <Trophy />}
                 {me.role === 'ADMIN' ? 'Dashboard' : 'My wins'}
               </DropdownMenuItem>
-              <DropdownMenuItem onSelect={switchPersona}>
-                <Users /> Switch persona
+              <DropdownMenuItem onSelect={signOutToPicker}>
+                <Users /> Choose someone else
               </DropdownMenuItem>
-              <DropdownMenuItem onSelect={switchPersona}>
+              <DropdownMenuItem onSelect={signOutToPicker}>
                 <LogOut /> Sign out
               </DropdownMenuItem>
             </DropdownMenuContent>

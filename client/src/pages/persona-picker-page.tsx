@@ -1,26 +1,25 @@
-import { personaSchema, type Persona } from '@kognitive/shared'
-import { useMutation, useQuery } from '@tanstack/react-query'
-import { ArrowRight, Loader2, ShieldCheck } from 'lucide-react'
+import type { Persona } from '@kognitive/shared'
+import { useMutation } from '@tanstack/react-query'
+import { ArrowRight, Clock, Loader2, Mail, ShieldCheck } from 'lucide-react'
+import { useState } from 'react'
+import { Link } from 'react-router'
 import { toast } from 'sonner'
-import { z } from 'zod'
 import { Logo } from '@/components/app/logo'
 import { ErrorState } from '@/components/app/page-states'
 import { swatch } from '@/components/app/palette'
 import { UserAvatar } from '@/components/app/user-avatar'
+import { Button } from '@/components/ui/button'
+import { usePersonas } from '@/features/demo/queries'
+import { EmailSignIn } from '@/features/session/email-sign-in'
 import { useSession } from '@/features/session/session'
-import { api, ApiError, sandboxPath } from '@/lib/api'
+import { ApiError } from '@/lib/api'
 import { cn } from '@/lib/utils'
 
-/**
- * Demo sign-in: pick who to be. (Email one-time codes, as in the original app, arrive in phase 5.)
- */
+/** Demo sign-in: pick who to be, or use an emailed one-time code as in the original app. */
 export function PersonaPickerPage() {
-  const { sandboxId, signIn } = useSession()
-  const personas = useQuery({
-    queryKey: ['personas', sandboxId],
-    queryFn: async ({ signal }) =>
-      z.array(personaSchema).parse(await api(sandboxPath(sandboxId, '/personas'), { signal })),
-  })
+  const { signIn } = useSession()
+  const personas = usePersonas()
+  const [withEmail, setWithEmail] = useState(false)
   const choose = useMutation({
     mutationFn: (persona: Persona) => signIn(persona.id),
     onError: (error) =>
@@ -41,12 +40,11 @@ export function PersonaPickerPage() {
           This sandbox is yours alone. Try the admin side, then a bidder. You can switch any time.
         </p>
 
-        {personas.isError ? (
+        {personas.error instanceof ApiError && personas.error.code === 'SANDBOX_NOT_FOUND' ? (
+          <SandboxGone />
+        ) : personas.isError ? (
           <div className="mt-8">
-            <ErrorState
-              message="This sandbox may have expired."
-              onRetry={() => personas.refetch()}
-            />
+            <ErrorState message={personas.error.message} onRetry={() => personas.refetch()} />
           </div>
         ) : personas.isPending ? (
           <div className="mt-8 grid gap-3 sm:grid-cols-2">
@@ -86,6 +84,23 @@ export function PersonaPickerPage() {
                 </div>
               </>
             )}
+            <div className="mt-10 rounded-xl border bg-card p-5">
+              {withEmail ? (
+                <EmailSignIn />
+              ) : (
+                <div className="flex flex-wrap items-center justify-between gap-3">
+                  <div>
+                    <p className="font-medium">Prefer the real sign-in flow?</p>
+                    <p className="text-sm text-muted-foreground">
+                      The original app used one-time email codes. Try it with any persona's email.
+                    </p>
+                  </div>
+                  <Button variant="outline" onClick={() => setWithEmail(true)}>
+                    <Mail /> Sign in with email
+                  </Button>
+                </div>
+              )}
+            </div>
           </>
         )}
       </div>
@@ -133,5 +148,23 @@ function PersonaButton({
         <ArrowRight className="size-4 text-muted-foreground transition group-hover:translate-x-0.5" />
       )}
     </button>
+  )
+}
+
+function SandboxGone() {
+  return (
+    <div className="mt-8 rounded-xl border bg-card p-8 text-center">
+      <span className="mx-auto flex size-12 items-center justify-center rounded-full bg-muted">
+        <Clock className="size-6 text-muted-foreground" />
+      </span>
+      <h2 className="mt-4 text-lg font-semibold">This sandbox has expired</h2>
+      <p className="mx-auto mt-1 max-w-sm text-sm text-muted-foreground">
+        Sandboxes are cleared after a day without visitors, or when someone resets them. Starting a
+        new one takes a second.
+      </p>
+      <Button asChild className="mt-5">
+        <Link to="/">Start a new sandbox</Link>
+      </Button>
+    </div>
   )
 }
