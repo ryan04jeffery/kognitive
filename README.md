@@ -252,18 +252,22 @@ docker run -p 4000:4000 \
 
 ### DigitalOcean Droplet
 
-Production is one Droplet running three containers with Docker Compose
-([`deploy/docker-compose.yml`](deploy/docker-compose.yml)):
+Production runs on one Droplet that can host several projects. It has two Docker Compose stacks:
 
-- **Caddy**, the only thing reachable from outside (ports 80 and 443). It gets and renews a Let's
-  Encrypt certificate automatically and proxies HTTP and WebSocket traffic to the app.
-- **The app**, from the image CI publishes to GitHub Container Registry, with a health check on
-  `GET /api/health`.
-- **MySQL 8.4**, on the internal network only, with its data in a Docker volume and settings sized
-  for a small Droplet.
+- **A shared proxy** ([`deploy/proxy/`](deploy/proxy), installed at `/opt/proxy`): one Caddy that
+  owns ports 80 and 443, gets and renews a Let's Encrypt certificate for every site, and routes by
+  domain. Each site is one small file in `/opt/proxy/sites/`. Apps are reached by name over a
+  shared `web` Docker network, and static sites are served straight from `/srv/www/<name>`.
+- **Kognitive** ([`deploy/docker-compose.yml`](deploy/docker-compose.yml), at `/opt/kognitive`):
+  - The app, from the image CI publishes to GitHub Container Registry, with a health check on
+    `GET /api/health`. It joins the `web` network as `kognitive-app` and publishes no ports.
+  - MySQL 8.4 on Kognitive's private network only, which other projects can't reach. Its data is in
+    a Docker volume and its settings are sized for a small Droplet.
 
 Socket rooms, rate limits and background jobs live in memory, so the app runs as one instance.
-A 2 GB Droplet is comfortable; the setup script adds swap as a cushion.
+Measured under use, Kognitive's stack plus Caddy needs about 500 MB, so it runs on a 1 GB
+Droplet. The setup script adds swap as a cushion. Resize to 2 GB before adding another app with a
+database; static sites cost almost nothing.
 
 **Continuous deployment.** When CI passes on `main`, the
 [Deploy workflow](.github/workflows/deploy.yml) builds the image, tags it with the commit
@@ -275,9 +279,9 @@ reboot keeps running the same version. To roll back, run the workflow from an ol
 
 #### First-time setup
 
-1. **Create the Droplet:** Ubuntu 24.04, 2 GB RAM, with your own SSH key. If you have a domain,
-   point an `A` record at the Droplet's IP. Without one, the site works at `<ip-with-dashes>.sslip.io`
-   with a real certificate.
+1. **Create the Droplet:** Ubuntu 24.04, 1 GB RAM or more, with your own SSH key. If you have a
+   domain, point an `A` record at the Droplet's IP. Without one, Kognitive is served at
+   `kognitive.<ip-with-dashes>.sslip.io` with a real certificate.
 2. **Make a deploy key** for GitHub Actions on your own machine (no passphrase, used only for this):
 
    ```bash
@@ -285,8 +289,9 @@ reboot keeps running the same version. To roll back, run the workflow from an ol
    ```
 
 3. **Run the setup script** on the Droplet as root. It installs Docker, enables the firewall
-   (SSH, HTTP and HTTPS only), automatic security updates and swap, creates the `deploy` user,
-   clones the repo to `/opt/kognitive` and generates the secrets into `deploy/.env`:
+   (SSH, HTTP and HTTPS only), automatic security updates and swap, and creates the `deploy` user.
+   It then clones the repo to `/opt/kognitive`, generates the secrets into `deploy/.env`, and
+   starts the shared proxy with Kognitive's site registered:
 
    ```bash
    # from your machine: copy the deploy key's public half up, then log in
@@ -311,6 +316,20 @@ GitHub's encrypted secrets. `.env` files are git-ignored and excluded from the D
 `docker compose ps`, `docker compose logs -f app`, and
 `docker compose exec mysql sh -c 'mysqldump -uroot -p"$MYSQL_ROOT_PASSWORD" kognitive' > backup.sql`
 for a backup. Visitor sandboxes are disposable, so DigitalOcean's weekly Droplet backups are enough.
+
+#### Adding another project to the Droplet
+
+- **A static site** (e.g. a personal page): copy its built files to `/srv/www/<name>`, then copy
+  [`sites/static-site.caddy.example`](deploy/proxy/sites/static-site.caddy.example) to
+  `/opt/proxy/sites/<name>.caddy` and set its address and folder.
+- **An app in containers:** give its Compose file the external `web` network and a network alias,
+  publish no ports, and add a site file with `reverse_proxy <alias>:<port>`.
+
+Then reload Caddy, which picks up the change without dropping connections:
+
+```bash
+cd /opt/proxy && docker compose exec caddy caddy reload --config /etc/caddy/Caddyfile
+```
 
 ### Security headers
 

@@ -1,18 +1,21 @@
 #!/usr/bin/env bash
-# One-time setup of a fresh Ubuntu 24.04 Droplet for Kognitive. Run as root:
+# One-time setup of a fresh Ubuntu 24.04 Droplet: the server itself, the shared Caddy proxy in
+# /opt/proxy (which can front any number of projects), and Kognitive in /opt/kognitive. Run as root:
 #
 #   curl -fsSL https://raw.githubusercontent.com/ryan04jeffery/kognitive/main/deploy/setup-droplet.sh -o setup.sh
 #   less setup.sh                       # read it first
 #   bash setup.sh "<deploy public key>" [site address]
 #
 # <deploy public key>  the public half of the SSH key GitHub Actions will deploy with
-# [site address]       your domain (kognitive.example.com); defaults to <ip>.sslip.io
+# [site address]       Kognitive's address: your domain (kognitive.example.com), or by default
+#                      kognitive.<ip-with-dashes>.sslip.io, which needs no DNS setup
 #
 # Safe to re-run: every step checks before it changes anything.
 set -euo pipefail
 
 REPO_URL=https://github.com/ryan04jeffery/kognitive.git
 APP_DIR=/opt/kognitive
+PROXY_DIR=/opt/proxy
 DEPLOY_USER=deploy
 
 [[ $EUID -eq 0 ]] || { echo "Run as root." >&2; exit 1; }
@@ -21,7 +24,7 @@ DEPLOY_PUBKEY=${1:?Usage: bash setup.sh "<deploy public key>" [site address]}
 
 PUBLIC_IP=$(curl -fsS http://169.254.169.254/metadata/v1/interfaces/public/0/ipv4/address \
   || curl -fsS https://api.ipify.org)
-SITE_ADDRESS=${2:-${PUBLIC_IP//./-}.sslip.io}
+SITE_ADDRESS=${2:-kognitive.${PUBLIC_IP//./-}.sslip.io}
 
 echo "==> Updates and automatic security patches"
 export DEBIAN_FRONTEND=noninteractive
@@ -95,6 +98,20 @@ else
   echo "==> Keeping existing $ENV_FILE"
 fi
 
+echo "==> Shared proxy in $PROXY_DIR"
+# Copied once, then owned by the server: other projects add their own files to sites/.
+if [[ ! -d $PROXY_DIR ]]; then
+  cp -R "$APP_DIR/deploy/proxy" "$PROXY_DIR"
+fi
+install -d -m 755 /srv/www
+SITE=$(grep '^SITE_ADDRESS=' "$ENV_FILE" | cut -d= -f2)
+sed "s|^SITE_ADDRESS {|$SITE {|" "$APP_DIR/deploy/kognitive.caddy" > "$PROXY_DIR/sites/kognitive.caddy"
+chown -R "$DEPLOY_USER:$DEPLOY_USER" "$PROXY_DIR"
+(cd "$PROXY_DIR" && docker compose up -d)
+# Pick up site changes on a re-run. Kognitive's site answers 502 until the first deploy.
+docker compose -f "$PROXY_DIR/docker-compose.yml" exec -T caddy \
+  caddy reload --config /etc/caddy/Caddyfile >/dev/null
+
 cat <<EOF
 
 Done. Now add these to the GitHub repo (Settings -> Secrets and variables -> Actions):
@@ -107,7 +124,7 @@ Done. Now add these to the GitHub repo (Settings -> Secrets and variables -> Act
 
   Variables
     DEPLOY_ENABLED      true
-    SITE_URL            https://$(grep '^SITE_ADDRESS=' "$ENV_FILE" | cut -d= -f2)
+    SITE_URL            https://$SITE
 
 Then run the Deploy workflow (Actions -> Deploy -> Run workflow).
 EOF

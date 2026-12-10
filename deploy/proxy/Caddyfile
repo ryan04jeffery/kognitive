@@ -1,0 +1,2 @@
+# One file per site in ./sites. See docker-compose.yml for how to add one.
+import sites/*.caddy

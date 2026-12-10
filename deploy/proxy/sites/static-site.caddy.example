@@ -1,0 +1,8 @@
+# Example: a static site served straight from /srv/www/<name> on the host.
+# Copy to <name>.caddy, set the address, put the files in /srv/www/<name>, then reload Caddy.
+example.com {
+	root * /srv/www/example
+	encode zstd gzip
+	file_server
+	header -Server
+}
