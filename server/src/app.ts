@@ -1,19 +1,46 @@
-import express from 'express'
+import express, { Router } from 'express'
 import helmet from 'helmet'
+import type { BasePrismaClient } from './db/client'
+import { errorHandler } from './http/errors'
+import { requireUser } from './modules/auth/auth.middleware'
+import { authRouter } from './modules/auth/auth.routes'
+import { createAuctionsRouter } from './modules/auctions/auctions.routes'
+import type { RealtimeBus } from './realtime/bus'
 import { healthRouter } from './routes/health'
+import { sandboxContext } from './sandbox/sandbox.middleware'
+import { createSandboxRouter } from './sandbox/sandbox.routes'
+
+export interface AppDeps {
+  prisma: BasePrismaClient
+  bus: RealtimeBus
+}
 
 /** Builds the Express app without binding a port, so tests can drive it with supertest. */
-export function createApp() {
+export function createApp({ prisma, bus }: AppDeps) {
   const app = express()
   app.disable('x-powered-by')
   app.use(helmet())
   app.use(express.json({ limit: '100kb' }))
+  // Lets clients correct countdowns for clock skew.
+  app.use('/api', (_req, res, next) => {
+    res.setHeader('X-Server-Time', new Date().toISOString())
+    next()
+  })
 
   app.use('/api/health', healthRouter)
+  app.use('/api/sandboxes', createSandboxRouter(prisma))
+
+  // Everything sandbox-specific lives under /api/s/:sandboxId and only sees that sandbox.
+  const sandboxApi = Router({ mergeParams: true })
+  sandboxApi.use(sandboxContext(prisma))
+  sandboxApi.use('/', authRouter)
+  sandboxApi.use('/auctions', requireUser, createAuctionsRouter(bus))
+  app.use('/api/s/:sandboxId', sandboxApi)
 
   app.use('/api', (_req, res) => {
-    res.status(404).json({ error: 'Not found' })
+    res.status(404).json({ error: { code: 'NOT_FOUND', message: 'Not found' } })
   })
+  app.use(errorHandler)
 
   return app
 }

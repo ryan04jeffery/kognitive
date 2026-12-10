@@ -1,0 +1,63 @@
+import { useEffect, useRef } from 'react'
+import { Outlet, useParams, useSearchParams } from 'react-router'
+import { AppHeader } from '@/components/app/app-header'
+import { useRealtime } from '@/features/realtime/use-realtime'
+import { useSession } from '@/features/session/session'
+import { SessionProvider } from '@/features/session/session-context'
+import { PersonaPickerPage } from './persona-picker-page'
+
+export function SandboxLayout() {
+  const { sandboxId = '' } = useParams()
+  return (
+    // Keyed so moving to a different sandbox resets all session state.
+    <SessionProvider key={sandboxId} sandboxId={sandboxId}>
+      <SignedInGate />
+    </SessionProvider>
+  )
+}
+
+function SignedInGate() {
+  const { token, me, signIn } = useSession()
+  const [params, setParams] = useSearchParams()
+  const autoSignIn = useRef(false)
+
+  // `?as=<userId>` opens this tab as a specific persona (used by "open as another user").
+  const asUser = params.get('as')
+  useEffect(() => {
+    if (!asUser || autoSignIn.current) return
+    autoSignIn.current = true
+    void signIn(asUser).finally(() =>
+      setParams(
+        (prev) => {
+          const next = new URLSearchParams(prev)
+          next.delete('as')
+          return next
+        },
+        { replace: true },
+      ),
+    )
+  }, [asUser, signIn, setParams])
+
+  if (!token) return asUser ? null : <PersonaPickerPage />
+  if (!me) {
+    return (
+      <div className="flex min-h-screen items-center justify-center" aria-busy="true">
+        <div className="size-8 animate-spin rounded-full border-2 border-primary border-t-transparent" />
+        <span className="sr-only">Loading…</span>
+      </div>
+    )
+  }
+  return <SignedInShell />
+}
+
+function SignedInShell() {
+  const connection = useRealtime()
+  return (
+    <div className="min-h-screen">
+      <AppHeader connection={connection} />
+      <main>
+        <Outlet />
+      </main>
+    </div>
+  )
+}

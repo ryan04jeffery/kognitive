@@ -1,4 +1,4 @@
-import { readFileSync } from 'node:fs'
+import { readdirSync, readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
 import { OPTIONAL_REFERENCES, TENANT_MODELS } from './scoped'
 
@@ -14,6 +14,12 @@ const models = [...schema.matchAll(/^model (\w+) \{([\s\S]*?)^\}/gm)].map(([, na
   body: body!,
 }))
 const modelNames = new Set(models.map((m) => m.name))
+
+const migrationsDir = new URL('../../prisma/migrations/', import.meta.url)
+const migrationsSql = readdirSync(migrationsDir, { withFileTypes: true })
+  .filter((entry) => entry.isDirectory())
+  .map((entry) => readFileSync(new URL(`${entry.name}/migration.sql`, migrationsDir), 'utf8'))
+  .join('\n')
 
 describe('schema tenancy rules', () => {
   it('treats every model except Sandbox as a tenant model', () => {
@@ -62,5 +68,18 @@ describe('schema tenancy rules', () => {
     // Guard against the pattern silently matching nothing.
     expect(checked).toBeGreaterThanOrEqual(20)
     expect(offenders).toEqual([])
+  })
+
+  it.each(
+    Object.entries(OPTIONAL_REFERENCES).flatMap(([model, fields]) =>
+      Object.keys(fields!).map((column) => ({ model, column })),
+    ),
+  )('$model $column is guarded by insert and update triggers', ({ model, column }) => {
+    for (const event of ['insert', 'update']) {
+      const trigger = new RegExp(
+        `CREATE TRIGGER \`${model}_sandbox_refs_${event}\`[\\s\\S]*?NEW\\.\`${column}\`[\\s\\S]*?END;`,
+      )
+      expect(migrationsSql).toMatch(trigger)
+    }
   })
 })

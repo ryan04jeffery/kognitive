@@ -10,9 +10,11 @@ import type { BasePrismaClient } from './client'
  *  - reads, updates, deletes, counts and aggregates get `sandboxId` ANDed into their `where`;
  *  - creates and upserts get `sandboxId` stamped onto their data;
  *  - any attempt to name a different sandbox, move a row between sandboxes, or reach the
- *    `Sandbox` table itself throws a `SandboxScopeError`;
- *  - writes to optional single-column references (which MySQL cannot check across sandboxes,
- *    see schema.prisma) are verified to point at rows in the same sandbox.
+ *    `Sandbox` table itself throws a `SandboxScopeError`.
+ *
+ * References between rows are enforced by MySQL itself: composite foreign keys for required
+ * relations and triggers for optional ones (see OPTIONAL_REFERENCES). Keeping those checks in the
+ * database means they run inside the caller's transaction and need no extra connection.
  *
  * Raw SQL and other escape hatches are removed from the returned type.
  */
@@ -29,9 +31,9 @@ export const TENANT_MODELS: readonly ModelName[] = Object.values(Prisma.ModelNam
 )
 
 /**
- * Optional references stored as single-column foreign keys. Required references use composite
- * (sandboxId, id) foreign keys and are enforced by MySQL; these are checked here instead.
- * `relistedFromId` is a plain column with no FK at all.
+ * Optional references stored as single-column foreign keys (Prisma cannot make them composite).
+ * Each one is guarded by BEFORE INSERT/UPDATE triggers that reject cross-sandbox values; see the
+ * `cross_sandbox_reference_triggers` migration. `relistedFromId` has no FK, only the triggers.
  */
 export const OPTIONAL_REFERENCES: Partial<Record<ModelName, Record<string, ModelName>>> = {
   User: { teamId: 'Team' },
@@ -103,54 +105,12 @@ function checkUpdateData(data: unknown, sandboxId: string) {
   }
 }
 
-/** Collects referenced ids from write payloads, grouped by target model. */
-function collectReferences(model: ModelName, rows: Row[]): Map<ModelName, Set<string>> {
-  const refs = new Map<ModelName, Set<string>>()
-  const fields = OPTIONAL_REFERENCES[model]
-  if (!fields) return refs
-  for (const row of rows) {
-    for (const [field, target] of Object.entries(fields)) {
-      const raw = row[field]
-      const id = isRow(raw) ? raw.set : raw
-      if (typeof id !== 'string') continue
-      const ids = refs.get(target) ?? new Set<string>()
-      ids.add(id)
-      refs.set(target, ids)
-    }
-  }
-  return refs
-}
-
-type CountDelegate = { count(args: { where: Row }): Promise<number> }
-
-async function verifyReferences(
-  prisma: BasePrismaClient,
-  sandboxId: string,
-  model: ModelName,
-  rows: Row[],
-) {
-  for (const [target, ids] of collectReferences(model, rows)) {
-    const key = (target.charAt(0).toLowerCase() + target.slice(1)) as keyof BasePrismaClient
-    const delegate = prisma[key] as unknown as CountDelegate
-    const found = await delegate.count({ where: { sandboxId, id: { in: [...ids] } } })
-    if (found !== ids.size) {
-      throw new SandboxScopeError(`${model} references a ${target} outside this sandbox`)
-    }
-  }
-}
-
-function writeRows(operation: string, args: Row): Row[] {
-  const data = args.data
-  if (operation === 'upsert') return [args.create, args.update].filter(isRow)
-  if (Array.isArray(data)) return data.filter(isRow)
-  return isRow(data) ? [data] : []
-}
-
 export function scopeToSandbox(prisma: BasePrismaClient, sandboxId: string) {
   if (!sandboxId) throw new SandboxScopeError('A sandboxId is required')
 
   const scoped = prisma.$extends({
     name: 'sandbox-scope',
+    client: { $sandboxId: sandboxId },
     query: {
       $allModels: {
         async $allOperations({ model, operation, args, query }) {
@@ -172,8 +132,6 @@ export function scopeToSandbox(prisma: BasePrismaClient, sandboxId: string) {
             checkUpdateData(next.update, sandboxId)
           }
 
-          await verifyReferences(prisma, sandboxId, model, writeRows(operation, next))
-
           return query(next as typeof args)
         },
       },
@@ -184,8 +142,11 @@ export function scopeToSandbox(prisma: BasePrismaClient, sandboxId: string) {
   return scoped as unknown as ScopedDb
 }
 
-/** The scoped client, minus raw SQL, the Sandbox table and client lifecycle methods. */
-export type ScopedDb = Omit<
+/**
+ * The scoped client, minus raw SQL, the Sandbox table and client lifecycle methods. Writes pass
+ * `sandboxId: db.$sandboxId` explicitly so inputs stay fully typed; the extension verifies it.
+ */
+export type ScopedDb = { readonly $sandboxId: string } & Omit<
   BasePrismaClient,
   | 'sandbox'
   | '$queryRaw'
@@ -197,3 +158,6 @@ export type ScopedDb = Omit<
   | '$disconnect'
   | '$on'
 >
+
+/** The client handed to `db.$transaction(async (tx) => …)` callbacks. Still sandbox-scoped. */
+export type ScopedTx = Omit<ScopedDb, '$transaction' | '$sandboxId'>

@@ -1,31 +1,54 @@
-import { healthResponseSchema, type HealthResponse } from '@kognitive/shared'
-import { useEffect, useState } from 'react'
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
+import { useState } from 'react'
+import { createBrowserRouter, RouterProvider } from 'react-router'
+import { Toaster } from '@/components/ui/sonner'
+import { TooltipProvider } from '@/components/ui/tooltip'
+import { ApiError } from '@/lib/api'
+import { LandingPage } from '@/pages/landing-page'
+import { NotFoundPage } from '@/pages/not-found-page'
 
-type ApiState = { kind: 'loading' } | { kind: 'ok'; data: HealthResponse } | { kind: 'error' }
+const router = createBrowserRouter([
+  { path: '/', element: <LandingPage /> },
+  // The sandbox app is code-split from the landing page so first paint stays small.
+  {
+    path: '/s/:sandboxId',
+    lazy: async () => ({ Component: (await import('@/pages/sandbox-layout')).SandboxLayout }),
+    children: [
+      {
+        index: true,
+        lazy: async () => ({ Component: (await import('@/pages/auctions-page')).AuctionsPage }),
+      },
+      {
+        path: 'auctions/:auctionId',
+        lazy: async () => ({
+          Component: (await import('@/pages/auction-detail-page')).AuctionDetailPage,
+        }),
+      },
+    ],
+  },
+  { path: '*', element: <NotFoundPage /> },
+])
 
 export default function App() {
-  const [api, setApi] = useState<ApiState>({ kind: 'loading' })
-
-  useEffect(() => {
-    const controller = new AbortController()
-    fetch('/api/health', { signal: controller.signal })
-      .then((res) => res.json())
-      .then((json) => setApi({ kind: 'ok', data: healthResponseSchema.parse(json) }))
-      .catch((err: unknown) => {
-        if (!(err instanceof DOMException && err.name === 'AbortError')) setApi({ kind: 'error' })
-      })
-    return () => controller.abort()
-  }, [])
-
+  const [queryClient] = useState(
+    () =>
+      new QueryClient({
+        defaultOptions: {
+          queries: {
+            // Sockets keep data fresh; avoid refetching on every focus.
+            staleTime: 30_000,
+            retry: (count, error) =>
+              !(error instanceof ApiError && error.status < 500) && count < 2,
+          },
+        },
+      }),
+  )
   return (
-    <main className="flex min-h-screen flex-col items-center justify-center gap-4 bg-slate-50 p-6 text-slate-900">
-      <h1 className="text-4xl font-bold tracking-tight">Kognitive Auction</h1>
-      <p className="text-slate-600">Rebuild in progress.</p>
-      <p className="text-sm" role="status">
-        API: {api.kind === 'loading' && <span className="text-slate-500">checking…</span>}
-        {api.kind === 'ok' && <span className="font-medium text-emerald-600">online</span>}
-        {api.kind === 'error' && <span className="font-medium text-rose-600">unreachable</span>}
-      </p>
-    </main>
+    <QueryClientProvider client={queryClient}>
+      <TooltipProvider delayDuration={200}>
+        <RouterProvider router={router} />
+        <Toaster position="bottom-right" richColors closeButton />
+      </TooltipProvider>
+    </QueryClientProvider>
   )
 }

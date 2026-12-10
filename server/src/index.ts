@@ -1,17 +1,20 @@
 import { createServer } from 'node:http'
-import { Server as SocketServer } from 'socket.io'
 import { createApp } from './app'
 import { loadEnv } from './config/env'
+import { createPrismaClient } from './db/client'
+import { startAuctionScheduler } from './jobs/auction-scheduler'
+import { createSocketBus } from './realtime/bus'
+import { attachSocketServer } from './realtime/socket'
 
 const env = loadEnv()
-const app = createApp()
-const httpServer = createServer(app)
+const prisma = createPrismaClient(env.DATABASE_URL)
 
-// Socket.IO is attached now so the client can connect; rooms and events arrive in later phases.
-const io = new SocketServer(httpServer, { path: '/socket.io' })
-io.on('connection', (socket) => {
-  socket.emit('hello', { connectedAt: new Date().toISOString() })
-})
+const httpServer = createServer()
+const io = attachSocketServer(httpServer, prisma)
+const bus = createSocketBus(io)
+httpServer.on('request', createApp({ prisma, bus }))
+
+const stopScheduler = startAuctionScheduler(prisma, bus)
 
 httpServer.listen(env.PORT, () => {
   console.warn(`[server] listening on http://localhost:${env.PORT} (${env.NODE_ENV})`)
@@ -19,8 +22,11 @@ httpServer.listen(env.PORT, () => {
 
 function shutdown(signal: string) {
   console.warn(`[server] ${signal} received, shutting down`)
+  stopScheduler()
   io.close()
-  httpServer.close(() => process.exit(0))
+  httpServer.close(() => {
+    prisma.$disconnect().finally(() => process.exit(0))
+  })
 }
 process.on('SIGTERM', () => shutdown('SIGTERM'))
 process.on('SIGINT', () => shutdown('SIGINT'))

@@ -25,6 +25,7 @@
     "db:seed-demo": "npm run seed:demo -w server"
   },
   "devDependencies": {
+    "@playwright/test": "^1.65.2",
     "concurrently": "^10.1.0",
     "oxlint": "^1.97.0",
     "prettier": "^3.10.2",

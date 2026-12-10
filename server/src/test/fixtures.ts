@@ -1,0 +1,111 @@
+import { createId } from '@paralleldrive/cuid2'
+import type { BasePrismaClient } from '../db/client'
+import { scopeToSandbox, type ScopedDb } from '../db/scoped'
+import { createSandbox, deleteSandbox } from '../sandbox/sandbox.service'
+
+const MINUTE = 60_000
+
+/**
+ * A blank sandbox with hand-built users and auctions, for tests that need exact balances and times
+ * rather than the randomised demo seed.
+ */
+export async function createScenario(prisma: BasePrismaClient) {
+  const sandbox = await createSandbox(prisma, { kind: 'BLANK' })
+  const db = scopeToSandbox(prisma, sandbox.id)
+  const admin = await db.user.findFirstOrThrow({ where: { role: 'ADMIN' } })
+
+  return {
+    sandboxId: sandbox.id,
+    db,
+    admin,
+    /** A bidder with `balance` KogBucks granted (and recorded in the ledger). */
+    async bidder(balance: number, name = `Bidder ${createId().slice(0, 6)}`) {
+      return createBidder(db, balance, name)
+    },
+    async liveAuction(options: { startingBid?: number; endsInMs?: number } = {}) {
+      const now = Date.now()
+      return createAuction(db, {
+        status: 'LIVE',
+        startsAt: new Date(now - 10 * MINUTE),
+        endsAt: new Date(now + (options.endsInMs ?? 30 * MINUTE)),
+        startingBid: options.startingBid ?? 10,
+      })
+    },
+    async upcomingAuction(startsInMs = 30 * MINUTE) {
+      const now = Date.now()
+      return createAuction(db, {
+        status: 'UPCOMING',
+        startsAt: new Date(now + startsInMs),
+        endsAt: new Date(now + startsInMs + 60 * MINUTE),
+        startingBid: 10,
+      })
+    },
+    cleanup: () => deleteSandbox(prisma, sandbox.id),
+  }
+}
+
+export type Scenario = Awaited<ReturnType<typeof createScenario>>
+
+async function createBidder(db: ScopedDb, balance: number, displayName: string) {
+  const user = await db.user.create({
+    data: {
+      sandboxId: db.$sandboxId,
+      email: `${createId()}@test.local`,
+      displayName,
+      role: 'USER',
+      availableBalance: balance,
+      avatarColor: 'sky',
+    },
+  })
+  await db.ledgerEntry.create({
+    data: { sandboxId: db.$sandboxId, userId: user.id, type: 'GRANT', amount: balance },
+  })
+  return user
+}
+
+async function createAuction(
+  db: ScopedDb,
+  input: { status: 'LIVE' | 'UPCOMING'; startsAt: Date; endsAt: Date; startingBid: number },
+) {
+  return db.auction.create({
+    data: {
+      sandboxId: db.$sandboxId,
+      title: `Test item ${createId().slice(0, 6)}`,
+      description: 'Test item',
+      category: 'Tech',
+      marketValue: 500,
+      ...input,
+    },
+  })
+}
+
+/** Checks the money invariants for every user in a sandbox; returns a list of violations. */
+export async function balanceViolations(db: ScopedDb) {
+  const [users, ledger, leadingBids] = await Promise.all([
+    db.user.findMany(),
+    db.ledgerEntry.findMany(),
+    db.bid.findMany({ where: { status: 'LEADING' } }),
+  ])
+  const problems: string[] = []
+  for (const user of users) {
+    const sum = (type: string) =>
+      ledger
+        .filter((e) => e.userId === user.id && e.type === type)
+        .reduce((total, e) => total + e.amount, 0)
+    const available = sum('GRANT') + sum('ADJUST') - sum('HOLD') + sum('RELEASE')
+    const held = sum('HOLD') - sum('RELEASE') - sum('CAPTURE')
+    const leading = leadingBids
+      .filter((b) => b.userId === user.id)
+      .reduce((t, b) => t + b.amount, 0)
+
+    if (user.availableBalance !== available)
+      problems.push(`${user.displayName}: available ${user.availableBalance} ≠ ledger ${available}`)
+    if (user.heldBalance !== held)
+      problems.push(`${user.displayName}: held ${user.heldBalance} ≠ ledger ${held}`)
+    if (user.heldBalance !== leading)
+      problems.push(`${user.displayName}: held ${user.heldBalance} ≠ leading bids ${leading}`)
+    if (user.availableBalance < 0 || user.heldBalance < 0)
+      problems.push(`${user.displayName}: negative balance`)
+  }
+  return problems
+}
