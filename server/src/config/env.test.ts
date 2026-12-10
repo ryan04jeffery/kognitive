@@ -5,7 +5,23 @@ describe('loadEnv', () => {
   const DATABASE_URL = 'mysql://user:pass@localhost:3306/kognitive'
 
   it('applies defaults', () => {
-    expect(loadEnv({ DATABASE_URL })).toEqual({ NODE_ENV: 'development', PORT: 4000, DATABASE_URL })
+    expect(loadEnv({ DATABASE_URL })).toEqual({
+      NODE_ENV: 'development',
+      PORT: 4000,
+      DATABASE_URL,
+      TRUST_PROXY: 0,
+      IP_HASH_SALT: 'kognitive-dev-salt',
+      MAX_ACTIVE_SANDBOXES: 500,
+      SANDBOXES_PER_IP_PER_HOUR: 10,
+    })
+  })
+
+  it('refuses to run in production with the development IP salt', () => {
+    expect(() => loadEnv({ DATABASE_URL, NODE_ENV: 'production' })).toThrow(/IP_HASH_SALT/)
+    const salt = 'a-long-random-production-salt'
+    expect(loadEnv({ DATABASE_URL, NODE_ENV: 'production', IP_HASH_SALT: salt }).IP_HASH_SALT).toBe(
+      salt,
+    )
   })
 
   it('coerces PORT from a string', () => {

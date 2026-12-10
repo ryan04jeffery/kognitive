@@ -62,3 +62,17 @@ export function attachSocketServer(httpServer: HttpServer, prisma: BasePrismaCli
 
   return io
 }
+
+const SANDBOX_ROOM = /^sbx:([^:]+):global$/
+
+/** Sandboxes with at least one open connection right now (this server instance). */
+export function activeSandboxIds(io: {
+  of(nsp: string): { adapter: { rooms: Map<string, Set<string>> } }
+}) {
+  const ids: string[] = []
+  for (const [room, members] of io.of('/').adapter.rooms) {
+    const match = SANDBOX_ROOM.exec(room)
+    if (match && members.size > 0) ids.push(match[1]!)
+  }
+  return ids
+}

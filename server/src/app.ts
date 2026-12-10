@@ -11,18 +11,25 @@ import { createChatRouter } from './modules/chat/chat.routes'
 import { createWinsRouter } from './modules/wins/wins.routes'
 import type { RealtimeBus } from './realtime/bus'
 import { healthRouter } from './routes/health'
+import { defaultDemoConfig, type DemoConfig } from './sandbox/demo-config'
+import { createDemoRouter } from './sandbox/demo.routes'
 import { sandboxContext } from './sandbox/sandbox.middleware'
 import { createSandboxRouter } from './sandbox/sandbox.routes'
 
 export interface AppDeps {
   prisma: BasePrismaClient
   bus: RealtimeBus
+  demo?: Partial<DemoConfig>
+  /** Number of reverse-proxy hops to trust for the client IP. */
+  trustProxy?: number
 }
 
 /** Builds the Express app without binding a port, so tests can drive it with supertest. */
-export function createApp({ prisma, bus }: AppDeps) {
+export function createApp({ prisma, bus, demo, trustProxy = 0 }: AppDeps) {
+  const demoConfig: DemoConfig = { ...defaultDemoConfig, ...demo }
   const app = express()
   app.disable('x-powered-by')
+  app.set('trust proxy', trustProxy)
   app.use(helmet())
   app.use(express.json({ limit: '100kb' }))
   // Lets clients correct countdowns for clock skew.
@@ -32,7 +39,7 @@ export function createApp({ prisma, bus }: AppDeps) {
   })
 
   app.use('/api/health', healthRouter)
-  app.use('/api/sandboxes', createSandboxRouter(prisma))
+  app.use('/api/sandboxes', createSandboxRouter(prisma, demoConfig))
 
   // Everything sandbox-specific lives under /api/s/:sandboxId and only sees that sandbox.
   const sandboxApi = Router({ mergeParams: true })
@@ -43,6 +50,7 @@ export function createApp({ prisma, bus }: AppDeps) {
   sandboxApi.use('/announcements', requireUser, createAnnouncementsRouter(bus))
   sandboxApi.use('/me/wins', requireUser, createWinsRouter())
   sandboxApi.use('/admin', requireUser, createAdminRouter(bus))
+  sandboxApi.use('/demo', requireUser, createDemoRouter(prisma, bus, demoConfig))
   app.use('/api/s/:sandboxId', sandboxApi)
 
   app.use('/api', (_req, res) => {

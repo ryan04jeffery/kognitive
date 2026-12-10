@@ -35,6 +35,8 @@ model Sandbox {
   creatorIpHash String?     @db.VarChar(64)
   createdAt     DateTime    @default(now())
   lastActiveAt  DateTime    @default(now())
+  /// Simulated bidders act only while this is on and someone has the sandbox open.
+  botsEnabled   Boolean     @default(true)
 
   teams         Team[]
   users         User[]
@@ -51,6 +53,7 @@ model Sandbox {
   announcements Announcement[]
 
   @@index([lastActiveAt])
+  @@index([creatorIpHash, createdAt])
 }
 
 // ─────────────────────────────────────────────────────────────── People

@@ -266,6 +266,10 @@ export interface ServerToClientEvents {
   'auction:deleted': (payload: { auctionId: string }) => void
   /** The user's own profile changed (team, role, name); clients refetch it. */
   'profile:updated': () => void
+  /** Sandbox-wide change (time fast-forwarded, bots toggled): clients refetch everything. */
+  'sandbox:changed': () => void
+  /** The sandbox was reset; clients move to its replacement. */
+  'sandbox:reset': (payload: { sandboxId: string }) => void
 }
 
 // eslint-disable-next-line @typescript-eslint/no-empty-object-type

@@ -3,6 +3,7 @@ import { useEffect, useRef, useState } from 'react'
 import { toast } from 'sonner'
 import { prependAnnouncement } from '@/features/announcements/queries'
 import { adminKeys } from '@/features/admin/queries'
+import { useMoveToSandbox } from '@/features/demo/queries'
 import { addBidToDetail, auctionKeys, mergeAuctionCore } from '@/features/auctions/cache'
 import type { ChatUiStore } from '@/features/chat/chat-ui-store'
 import { appendChatMessage } from '@/features/chat/queries'
@@ -25,6 +26,12 @@ export function useRealtime(chatUi: ChatUiStore): ConnectionState {
     meId.current = me?.id
   }, [me?.id])
   const queryClient = useQueryClient()
+  // Navigation helper through a ref, so it never reconnects the socket.
+  const moveTo = useMoveToSandbox()
+  const moveToSandbox = useRef(moveTo)
+  useEffect(() => {
+    moveToSandbox.current = moveTo
+  }, [moveTo])
   const [state, setState] = useState<ConnectionState>('connecting')
 
   useEffect(() => {
@@ -60,6 +67,11 @@ export function useRealtime(chatUi: ChatUiStore): ConnectionState {
     socket.on('auction:deleted', ({ auctionId }) => {
       queryClient.removeQueries({ queryKey: auctionKeys.detail(sandboxId, auctionId) })
       refreshLists()
+    })
+    socket.on('sandbox:changed', () => void queryClient.invalidateQueries())
+    socket.on('sandbox:reset', ({ sandboxId: next }) => {
+      toast.info('This sandbox was reset', { description: 'Moving you to the fresh one.' })
+      moveToSandbox.current(next)
     })
     socket.on('profile:updated', () => {
       // Team or role changed: refresh who we are and the team chat we can see.
