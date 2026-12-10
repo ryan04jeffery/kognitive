@@ -3,9 +3,7 @@
 A real-time team auction platform where every bid is all-or-nothing, with a private, seeded
 sandbox for every visitor.
 
-<!-- Replace with the Droplet URL once deployed. -->
-
-**Live demo:** _deploying soon_
+**Live demo:** [kognitive.142-93-153-125.sslip.io](https://kognitive.142-93-153-125.sslip.io)
 
 ![Tour of the demo: welcome screen, persona picker, live auctions, chat, admin dashboard and dark mode](docs/demo.gif)
 
