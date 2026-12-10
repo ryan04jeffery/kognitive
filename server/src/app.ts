@@ -2,6 +2,7 @@ import express, { Router } from 'express'
 import helmet from 'helmet'
 import type { BasePrismaClient } from './db/client'
 import { errorHandler } from './http/errors'
+import { staticClient } from './http/static-client'
 import { requireUser } from './modules/auth/auth.middleware'
 import { authRouter } from './modules/auth/auth.routes'
 import { createAdminRouter } from './modules/admin/admin.routes'
@@ -10,7 +11,7 @@ import { createAuctionsRouter } from './modules/auctions/auctions.routes'
 import { createChatRouter } from './modules/chat/chat.routes'
 import { createWinsRouter } from './modules/wins/wins.routes'
 import type { RealtimeBus } from './realtime/bus'
-import { healthRouter } from './routes/health'
+import { createHealthRouter } from './routes/health'
 import { defaultDemoConfig, type DemoConfig } from './sandbox/demo-config'
 import { createDemoRouter } from './sandbox/demo.routes'
 import { sandboxContext } from './sandbox/sandbox.middleware'
@@ -22,15 +23,50 @@ export interface AppDeps {
   demo?: Partial<DemoConfig>
   /** Number of reverse-proxy hops to trust for the client IP. */
   trustProxy?: number
+  /** Directory of the built client to serve (production). Omitted in development and tests. */
+  clientDir?: string
+  /** Served over HTTPS only (production): adds upgrade-insecure-requests to the CSP. */
+  httpsOnly?: boolean
 }
 
 /** Builds the Express app without binding a port, so tests can drive it with supertest. */
-export function createApp({ prisma, bus, demo, trustProxy = 0 }: AppDeps) {
+export function createApp({
+  prisma,
+  bus,
+  demo,
+  trustProxy = 0,
+  clientDir,
+  httpsOnly = false,
+}: AppDeps) {
   const demoConfig: DemoConfig = { ...defaultDemoConfig, ...demo }
   const app = express()
   app.disable('x-powered-by')
   app.set('trust proxy', trustProxy)
-  app.use(helmet())
+  app.use(
+    helmet({
+      // Everything is same-origin: scripts and fonts are bundled, the theme script is a file (no
+      // inline script), and the socket connects back to this host. Inline styles stay allowed
+      // because Radix and Recharts position elements with style attributes.
+      contentSecurityPolicy: {
+        useDefaults: false,
+        directives: {
+          defaultSrc: ["'self'"],
+          scriptSrc: ["'self'"],
+          scriptSrcAttr: ["'none'"],
+          styleSrc: ["'self'", "'unsafe-inline'"],
+          imgSrc: ["'self'", 'data:'],
+          fontSrc: ["'self'"],
+          connectSrc: ["'self'"],
+          objectSrc: ["'none'"],
+          baseUri: ["'self'"],
+          formAction: ["'self'"],
+          frameAncestors: ["'none'"],
+          ...(httpsOnly ? { upgradeInsecureRequests: [] } : {}),
+        },
+      },
+      strictTransportSecurity: httpsOnly,
+    }),
+  )
   app.use(express.json({ limit: '100kb' }))
   // Lets clients correct countdowns for clock skew.
   app.use('/api', (_req, res, next) => {
@@ -38,7 +74,7 @@ export function createApp({ prisma, bus, demo, trustProxy = 0 }: AppDeps) {
     next()
   })
 
-  app.use('/api/health', healthRouter)
+  app.use('/api/health', createHealthRouter(prisma))
   app.use('/api/sandboxes', createSandboxRouter(prisma, demoConfig))
 
   // Everything sandbox-specific lives under /api/s/:sandboxId and only sees that sandbox.
@@ -56,6 +92,7 @@ export function createApp({ prisma, bus, demo, trustProxy = 0 }: AppDeps) {
   app.use('/api', (_req, res) => {
     res.status(404).json({ error: { code: 'NOT_FOUND', message: 'Not found' } })
   })
+  if (clientDir) app.use(staticClient(clientDir))
   app.use(errorHandler)
 
   return app

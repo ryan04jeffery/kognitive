@@ -13,11 +13,23 @@ const envSchema = z
     IP_HASH_SALT: z.string().min(8).default(DEV_SALT),
     MAX_ACTIVE_SANDBOXES: z.coerce.number().int().positive().default(500),
     SANDBOXES_PER_IP_PER_HOUR: z.coerce.number().int().positive().default(10),
+    /** Built client to serve in production. Defaults to client/dist next to the server. */
+    CLIENT_DIST_DIR: z.string().min(1).optional(),
+    /**
+     * 1 when the site is only reachable over HTTPS (adds HSTS and upgrade-insecure-requests).
+     * Defaults to 1 in production; set 0 to run a production build over plain http locally.
+     */
+    HTTPS_ONLY: z.enum(['0', '1']).optional(),
   })
   .refine((env) => env.NODE_ENV !== 'production' || env.IP_HASH_SALT !== DEV_SALT, {
     message: 'Set IP_HASH_SALT to a long random value in production',
     path: ['IP_HASH_SALT'],
   })
+
+  .transform(({ HTTPS_ONLY, ...env }) => ({
+    ...env,
+    HTTPS_ONLY: (HTTPS_ONLY ?? (env.NODE_ENV === 'production' ? '1' : '0')) === '1',
+  }))
 
 export type Env = z.infer<typeof envSchema>
 

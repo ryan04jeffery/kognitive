@@ -13,7 +13,15 @@ describe('loadEnv', () => {
       IP_HASH_SALT: 'kognitive-dev-salt',
       MAX_ACTIVE_SANDBOXES: 500,
       SANDBOXES_PER_IP_PER_HOUR: 10,
+      HTTPS_ONLY: false,
     })
+  })
+
+  it('assumes HTTPS in production unless told otherwise', () => {
+    const prod = { DATABASE_URL, NODE_ENV: 'production', IP_HASH_SALT: 'a-long-random-salt' }
+    expect(loadEnv(prod).HTTPS_ONLY).toBe(true)
+    expect(loadEnv({ ...prod, HTTPS_ONLY: '0' }).HTTPS_ONLY).toBe(false)
+    expect(() => loadEnv({ ...prod, HTTPS_ONLY: 'yes' })).toThrow(/HTTPS_ONLY/)
   })
 
   it('refuses to run in production with the development IP salt', () => {
