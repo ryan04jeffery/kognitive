@@ -3,7 +3,7 @@
 A real-time team auction platform where every bid is all-or-nothing, with a private, seeded
 sandbox for every visitor.
 
-<!-- Replace with the Railway URL once deployed. -->
+<!-- Replace with the Droplet URL once deployed. -->
 
 **Live demo:** _deploying soon_
 
@@ -32,7 +32,8 @@ sandbox for every visitor.
 - **Server:** Node.js, Express, TypeScript, Socket.IO, Zod
 - **Database:** MySQL via Prisma
 - **Tooling:** npm workspaces, Vitest, Playwright + axe-core, oxlint, Prettier, GitHub Actions
-- **Deployment:** Docker, Railway
+- **Deployment:** Docker Compose on a DigitalOcean Droplet, Caddy (automatic HTTPS), GitHub
+  Actions + GitHub Container Registry
 
 ## Architecture
 
@@ -41,23 +42,26 @@ flowchart LR
   subgraph Browser
     SPA["React SPA<br/>(TanStack Query)"]
   end
-  subgraph Container["Docker container (one Railway service)"]
+  subgraph Droplet["DigitalOcean Droplet (Docker Compose)"]
     direction TB
+    CADDY["Caddy<br/>HTTPS, compression"]
     EX["Express<br/>REST API + static client"]
     IO["Socket.IO<br/>rooms per sandbox / team / user"]
     JOBS["Jobs<br/>scheduler, bots, expiry sweep"]
+    DB[("MySQL<br/>every row tagged with sandboxId")]
   end
-  DB[("MySQL<br/>every row tagged with sandboxId")]
 
-  SPA -- "HTTPS /api (session token)" --> EX
-  SPA <-- "WebSocket /socket.io" --> IO
+  SPA -- "HTTPS /api (session token)" --> CADDY
+  SPA <-- "WebSocket /socket.io" --> CADDY
+  CADDY --> EX
+  CADDY <--> IO
   EX -- "Prisma, scoped to the sandbox" --> DB
   JOBS --> DB
   EX -- "events" --> IO
   JOBS -- "events" --> IO
 ```
 
-The browser talks to one origin. Express serves the built client and the JSON API; Socket.IO shares
+The browser talks to one origin, through Caddy, which terminates HTTPS. Express serves the built client and the JSON API; Socket.IO shares
 the same HTTP server and pushes events into rooms. Feature code only ever gets a database client
 scoped to the current sandbox, and triggers in MySQL reject any row that points across sandboxes.
 Everything a client and server exchange is described once, as Zod schemas in `packages/shared`.
@@ -246,29 +250,67 @@ docker run -p 4000:4000 \
   kognitive
 ```
 
-### Railway
+### DigitalOcean Droplet
 
-`railway.json` builds the Dockerfile, health-checks `GET /api/health` (which also pings the
-database and returns 503 if it can't reach it) and runs a single replica. Socket rooms, rate limits
-and background jobs live in memory, so the app is designed for one instance.
+Production is one Droplet running three containers with Docker Compose
+([`deploy/docker-compose.yml`](deploy/docker-compose.yml)):
 
-1. Create a project from this GitHub repo, then add a **MySQL** database to it.
-2. On the app service, set these variables:
+- **Caddy**, the only thing reachable from outside (ports 80 and 443). It gets and renews a Let's
+  Encrypt certificate automatically and proxies HTTP and WebSocket traffic to the app.
+- **The app**, from the image CI publishes to GitHub Container Registry, with a health check on
+  `GET /api/health`.
+- **MySQL 8.4**, on the internal network only, with its data in a Docker volume and settings sized
+  for a small Droplet.
 
-   | Variable       | Value                                              |
-   | -------------- | -------------------------------------------------- |
-   | `DATABASE_URL` | `${{MySQL.MYSQL_URL}}` (reference to the database) |
-   | `IP_HASH_SALT` | a long random string, e.g. `openssl rand -hex 32`  |
-   | `TRUST_PROXY`  | `1` (Railway's proxy sits in front of the app)     |
-   | `NODE_ENV`     | `production` (already set in the image)            |
+Socket rooms, rate limits and background jobs live in memory, so the app runs as one instance.
+A 2 GB Droplet is comfortable; the setup script adds swap as a cushion.
 
-   `PORT` is provided by Railway. `HTTPS_ONLY` defaults to on in production, which adds HSTS and
-   `upgrade-insecure-requests`.
+**Continuous deployment.** When CI passes on `main`, the
+[Deploy workflow](.github/workflows/deploy.yml) builds the image, tags it with the commit
+(`sha-…`) and `latest`, and pushes it to `ghcr.io`. It then connects to the Droplet over SSH as a
+restricted `deploy` user, with the host key pinned. There it checks out that commit, pulls the image
+with a short-lived token, restarts with `docker compose up --wait` (which waits for the health
+check) and smoke-tests the public URL. The deployed tag is written to the server's `.env`, so a
+reboot keeps running the same version. To roll back, run the workflow from an older commit.
 
-3. Under **Networking**, generate a public domain.
+#### First-time setup
 
-Secrets live only in Railway's variables. `.env` files are git-ignored and excluded from the Docker
-build context.
+1. **Create the Droplet:** Ubuntu 24.04, 2 GB RAM, with your own SSH key. If you have a domain,
+   point an `A` record at the Droplet's IP. Without one, the site works at `<ip-with-dashes>.sslip.io`
+   with a real certificate.
+2. **Make a deploy key** for GitHub Actions on your own machine (no passphrase, used only for this):
+
+   ```bash
+   ssh-keygen -t ed25519 -N '' -C kognitive-deploy -f ~/.ssh/kognitive_deploy
+   ```
+
+3. **Run the setup script** on the Droplet as root. It installs Docker, enables the firewall
+   (SSH, HTTP and HTTPS only), automatic security updates and swap, creates the `deploy` user,
+   clones the repo to `/opt/kognitive` and generates the secrets into `deploy/.env`:
+
+   ```bash
+   # from your machine: copy the deploy key's public half up, then log in
+   scp ~/.ssh/kognitive_deploy.pub root@<droplet-ip>:
+   ssh root@<droplet-ip>
+
+   # on the Droplet
+   curl -fsSL https://raw.githubusercontent.com/ryan04jeffery/kognitive/main/deploy/setup-droplet.sh -o setup.sh
+   less setup.sh   # read before running
+   bash setup.sh "$(cat kognitive_deploy.pub)" kognitive.example.com   # domain optional
+   ```
+
+4. **Add the secrets and variables** the script prints to the GitHub repo
+   (Settings → Secrets and variables → Actions): `DEPLOY_HOST`, `DEPLOY_USER`, `DEPLOY_SSH_KEY`
+   (the private key), `DEPLOY_KNOWN_HOSTS`, and the variables `DEPLOY_ENABLED=true` and `SITE_URL`.
+5. **Deploy:** Actions → Deploy → Run workflow. Every later merge to `main` deploys itself.
+
+Secrets exist only in `deploy/.env` on the Droplet (readable by the `deploy` user only) and in
+GitHub's encrypted secrets. `.env` files are git-ignored and excluded from the Docker build context.
+
+**Useful commands on the Droplet** (as `deploy`, in `/opt/kognitive/deploy`):
+`docker compose ps`, `docker compose logs -f app`, and
+`docker compose exec mysql sh -c 'mysqldump -uroot -p"$MYSQL_ROOT_PASSWORD" kognitive' > backup.sql`
+for a backup. Visitor sandboxes are disposable, so DigitalOcean's weekly Droplet backups are enough.
 
 ### Security headers
 

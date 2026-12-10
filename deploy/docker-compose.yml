@@ -1,0 +1,94 @@
+# Production stack for a single DigitalOcean Droplet (or any Linux host with Docker):
+#   caddy  - public entry point on 80/443, automatic HTTPS, proxies to the app
+#   app    - the Kognitive image (API, WebSockets and the built client)
+#   mysql  - the database, reachable only on the internal network
+#
+# Usage (from this folder, with a filled-in .env next to this file):
+#   docker compose pull && docker compose up -d      # use the image CI published
+#   docker compose up -d --build                     # or build it on the server
+
+name: kognitive
+
+services:
+  caddy:
+    image: caddy:2
+    restart: unless-stopped
+    depends_on:
+      app:
+        condition: service_healthy
+    ports:
+      - '80:80'
+      - '443:443'
+      - '443:443/udp' # HTTP/3
+    environment:
+      SITE_ADDRESS: ${SITE_ADDRESS:?Set SITE_ADDRESS in deploy/.env}
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy-data:/data # certificates: keep this volume, or Let's Encrypt rate limits bite
+      - caddy-config:/config
+
+  app:
+    image: ${APP_IMAGE:-ghcr.io/ryan04jeffery/kognitive:latest}
+    build:
+      context: ..
+    restart: unless-stopped
+    depends_on:
+      mysql:
+        condition: service_healthy
+    environment:
+      NODE_ENV: production
+      PORT: '4000'
+      DATABASE_URL: mysql://kognitive:${MYSQL_PASSWORD:?Set MYSQL_PASSWORD}@mysql:3306/kognitive
+      IP_HASH_SALT: ${IP_HASH_SALT:?Set IP_HASH_SALT}
+      # Caddy is the one proxy hop in front of the app.
+      TRUST_PROXY: '1'
+      HTTPS_ONLY: ${HTTPS_ONLY:-1}
+    expose:
+      - '4000'
+    healthcheck:
+      test:
+        [
+          'CMD',
+          'node',
+          '-e',
+          "fetch('http://localhost:4000/api/health').then(r => process.exit(r.ok ? 0 : 1), () => process.exit(1))",
+        ]
+      interval: 15s
+      timeout: 5s
+      start_period: 60s
+      retries: 3
+    logging: &logging
+      driver: json-file
+      options:
+        max-size: 10m
+        max-file: '3'
+
+  mysql:
+    image: mysql:8.4
+    restart: unless-stopped
+    environment:
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:?Set MYSQL_ROOT_PASSWORD}
+      MYSQL_DATABASE: kognitive
+      MYSQL_USER: kognitive
+      MYSQL_PASSWORD: ${MYSQL_PASSWORD:?Set MYSQL_PASSWORD}
+    # Sized for a small Droplet. No binary log: there are no replicas, it saves disk, and it lets
+    # the app's (non-root) user create the migrations' triggers.
+    command:
+      - --skip-log-bin
+      - --innodb-buffer-pool-size=192M
+      - --performance-schema=OFF
+      - --max-connections=60
+    volumes:
+      - mysql-data:/var/lib/mysql
+    healthcheck:
+      test: ['CMD-SHELL', 'mysqladmin ping -h localhost -p"$$MYSQL_ROOT_PASSWORD" --silent']
+      interval: 5s
+      timeout: 5s
+      start_period: 30s
+      retries: 20
+    logging: *logging
+
+volumes:
+  caddy-data:
+  caddy-config:
+  mysql-data:
