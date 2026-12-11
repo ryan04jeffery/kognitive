@@ -1,4 +1,4 @@
-import { minimumBid } from '@auction-house/shared'
+import { bidIncrement, minimumBid } from '@auction-house/shared'
 import { describe, expect, it } from 'vitest'
 import { generateSandboxData, type SeedData } from './generate'
 
@@ -109,8 +109,10 @@ describe('generateSandboxData: DEMO', () => {
           )
           current = bid.amount
         }
-        // Prices stay in a believable range around the item's value.
-        expect(current ?? 0).toBeLessThanOrEqual(auction.marketValue * 1.25)
+        // Prices stay in a believable range around the item's value (the last-call bid that keeps
+        // personas from leading live lots can go one step past it).
+        const cap = auction.marketValue * 1.25
+        expect(current ?? 0).toBeLessThanOrEqual(cap + bidIncrement(cap))
       }
     },
   )
@@ -153,22 +155,22 @@ describe('generateSandboxData: DEMO', () => {
     }
   })
 
-  it.each(seeds)(
-    'leaves most personas able to place a bid when the visitor arrives (seed %i)',
-    (seed) => {
+  it('gives every persona a live lot of their own team to bid on (200 seeds)', () => {
+    for (let seed = 1; seed <= 200; seed++) {
       const data = demo(seed)
       const live = data.auctions.filter((a) => a.status === 'LIVE')
       const personas = data.users.filter((u) => u.role === 'USER' && !u.isBot)
-      const canBid = personas.filter((u) =>
-        live.some(
+      for (const person of personas) {
+        const biddable = live.filter(
           (a) =>
-            a.currentLeaderId !== u.id &&
-            u.availableBalance > Math.max(a.currentBid ?? 0, a.startingBid - 1),
-        ),
-      )
-      expect(canBid.length).toBeGreaterThanOrEqual(Math.ceil(personas.length / 2))
-    },
-  )
+            a.teamId === person.teamId &&
+            a.currentLeaderId !== person.id &&
+            person.availableBalance >= minimumBid(a),
+        )
+        expect(biddable.length, `seed ${seed}, ${person.displayName}`).toBeGreaterThan(0)
+      }
+    }
+  })
 
   it('creates one order per sold auction, owned by the winner at the winning price', () => {
     const data = demo()

@@ -21,7 +21,7 @@ export function PaddleMark({ className }: { className?: string }) {
   )
 }
 
-/** `compact` hides the wordmark on small screens (it stays readable to screen readers). */
+/** `compact` hides the wordmark below desktop widths (it stays readable to screen readers). */
 export function Logo({ className, compact = false }: { className?: string; compact?: boolean }) {
   return (
     <span className={cn('inline-flex items-center gap-2', className)}>
@@ -29,7 +29,7 @@ export function Logo({ className, compact = false }: { className?: string; compa
       <span
         className={cn(
           'font-display text-[1.15rem] leading-none font-bold tracking-[-0.02em] whitespace-nowrap',
-          compact && 'sr-only sm:not-sr-only',
+          compact && 'sr-only lg:not-sr-only lg:whitespace-nowrap',
         )}
       >
         Ryan’s Auction House

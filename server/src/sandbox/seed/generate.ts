@@ -293,6 +293,39 @@ function simulateHistory({
       createdAt: at,
     })
 
+  const applyBid = (auction: Auction, bidder: User, amount: number, at: Date) => {
+    const previous = leadingBid.get(auction.id)
+    if (previous) {
+      const previousLeader = bidders.find((u) => u.id === previous.userId)!
+      previousLeader.heldBalance -= previous.amount
+      previousLeader.availableBalance += previous.amount
+      previous.status = 'OUTBID'
+      ledger(previousLeader, 'RELEASE', previous.amount, at, auction.id)
+    }
+
+    bidder.availableBalance -= amount
+    bidder.heldBalance += amount
+    ledger(bidder, 'HOLD', amount, at, auction.id)
+
+    const bid: Bid = {
+      id: createId(),
+      sandboxId,
+      auctionId: auction.id,
+      userId: bidder.id,
+      amount,
+      status: 'LEADING',
+      createdAt: at,
+    }
+    data.bids.push(bid)
+    leadingBid.set(auction.id, bid)
+
+    auction.currentBid = amount
+    auction.currentLeaderId = bidder.id
+    auction.bidCount += 1
+    auction.version += 1
+    auction.updatedAt = at
+  }
+
   for (const event of events) {
     if (event.kind === 'grant') {
       for (const user of event.users) {
@@ -325,36 +358,7 @@ function simulateHistory({
       const jump = rnd.chance(0.6) ? rnd.int(2, 10) * bidIncrement(minimum) : 0
       const amount = Math.min(ceiling, minimum + jump)
 
-      const previous = leadingBid.get(auction.id)
-      if (previous) {
-        const previousLeader = bidders.find((u) => u.id === previous.userId)!
-        previousLeader.heldBalance -= previous.amount
-        previousLeader.availableBalance += previous.amount
-        previous.status = 'OUTBID'
-        ledger(previousLeader, 'RELEASE', previous.amount, event.at, auction.id)
-      }
-
-      bidder.availableBalance -= amount
-      bidder.heldBalance += amount
-      ledger(bidder, 'HOLD', amount, event.at, auction.id)
-
-      const bid: Bid = {
-        id: createId(),
-        sandboxId,
-        auctionId: auction.id,
-        userId: bidder.id,
-        amount,
-        status: 'LEADING',
-        createdAt: event.at,
-      }
-      data.bids.push(bid)
-      leadingBid.set(auction.id, bid)
-
-      auction.currentBid = amount
-      auction.currentLeaderId = bidder.id
-      auction.bidCount += 1
-      auction.version += 1
-      auction.updatedAt = event.at
+      applyBid(auction, bidder, amount, event.at)
       continue
     }
 
@@ -371,6 +375,24 @@ function simulateHistory({
     ledger(winner, 'CAPTURE', winning.amount, event.at, auction.id)
     auction.resolution = 'SOLD'
     auction.winnerId = winner.id
+  }
+
+  // Nobody you can sign in as starts out leading a live lot, so whoever a visitor picks always has
+  // something to bid on. The team's bot makes one last, ordinary bid, topped up through the ledger
+  // first if it's short (the same allowance bots get while the demo runs).
+  const lastCall = new Date(now.getTime() - MINUTE)
+  for (const auction of data.auctions) {
+    if (auction.status !== 'LIVE' || !auction.currentLeaderId) continue
+    if (bidders.find((u) => u.id === auction.currentLeaderId)!.isBot) continue
+    const bot = bidders.find((u) => u.isBot && u.teamId === auction.teamId)
+    if (!bot) continue
+    const minimum = minimumBid(auction)
+    if (bot.availableBalance < minimum) {
+      const topUp = minimum - bot.availableBalance
+      bot.availableBalance += topUp
+      ledger(bot, 'GRANT', topUp, lastCall, null)
+    }
+    applyBid(auction, bot, minimum, lastCall)
   }
 }
 
