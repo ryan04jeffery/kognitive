@@ -21,18 +21,8 @@ test('a bidder can bid on their own team’s lots, and only those', async ({ pag
   await startDemoAs(page, /Alice Martin/)
   await expect(page.getByRole('heading', { name: 'Auctions', level: 1 })).toBeVisible()
 
-  // The seed history is random, so find a bidder with a team lot they aren't already leading.
-  const biddable = page.locator('a[href*="/auctions/"]:not(:has-text("You’re leading"))', {
-    hasText: 'your team',
-  })
-  for (const next of [/Bruno Costa/, /Chloé Dubois/, /Dev Patel/, /Emma Wilson/]) {
-    await page.locator('a[href*="/auctions/"]').first().waitFor()
-    if ((await biddable.count()) > 0) break
-    await page.getByRole('button', { name: 'Demo controls' }).click()
-    await page.getByRole('menuitem', { name: 'Switch persona' }).hover()
-    await page.getByRole('menuitem', { name: next }).click()
-    await expect(page.getByRole('heading', { name: 'Auctions', level: 1 })).toBeVisible()
-  }
+  // The seed never leaves a persona leading a live lot, so Alice always has one to bid on.
+  const biddable = page.locator('a[href*="/auctions/"]', { hasText: 'your team' })
   await biddable.first().click()
   await page.getByRole('button', { name: 'Place bid' }).click()
   await expect(page.getByText(/You’re the highest bidder at/)).toBeVisible()

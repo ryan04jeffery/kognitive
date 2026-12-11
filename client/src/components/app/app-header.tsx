@@ -41,7 +41,7 @@ export function AppHeader({ connection }: { connection: ConnectionState }) {
 
   return (
     <header className="sticky top-0 z-40 border-b bg-background/80 backdrop-blur supports-[backdrop-filter]:bg-background/70">
-      <div className="mx-auto flex h-16 max-w-7xl items-center gap-2 px-3 sm:gap-4 sm:px-6">
+      <div className="mx-auto flex h-16 max-w-7xl items-center gap-2 px-3 sm:px-6 lg:gap-4">
         <Link
           to={path()}
           className="rounded-md focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
@@ -62,7 +62,7 @@ export function AppHeader({ connection }: { connection: ConnectionState }) {
               end={link.end}
               className={({ isActive }) =>
                 cn(
-                  'rounded-md px-3 py-1.5 text-sm font-medium transition-colors hover:text-foreground aria-[current=page]:underline aria-[current=page]:decoration-mark aria-[current=page]:decoration-[3px] aria-[current=page]:underline-offset-[10px]',
+                  'rounded-md px-3 py-1.5 text-sm font-medium whitespace-nowrap transition-colors hover:text-foreground aria-[current=page]:underline aria-[current=page]:decoration-mark aria-[current=page]:decoration-[3px] aria-[current=page]:underline-offset-[10px]',
                   isActive ? 'text-foreground' : 'text-muted-foreground',
                 )
               }
@@ -72,7 +72,7 @@ export function AppHeader({ connection }: { connection: ConnectionState }) {
           ))}
         </nav>
 
-        <div className="ml-auto flex items-center gap-0.5 sm:gap-2">
+        <div className="ml-auto flex items-center gap-0.5 sm:gap-1 lg:gap-2">
           <Tooltip>
             <TooltipTrigger asChild>
               <span
@@ -136,7 +136,7 @@ export function AppHeader({ connection }: { connection: ConnectionState }) {
             <DropdownMenuTrigger asChild>
               <Button variant="ghost" className="h-10 gap-2 rounded-full px-1 sm:pr-2">
                 <UserAvatar user={me} />
-                <span className="hidden max-w-32 truncate text-sm font-medium sm:inline">
+                <span className="hidden max-w-32 truncate text-sm font-medium lg:inline">
                   {me.displayName}
                 </span>
                 <ChevronDown className="hidden size-4 text-muted-foreground sm:block" />
