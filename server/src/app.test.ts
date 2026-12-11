@@ -1,4 +1,4 @@
-import { healthResponseSchema } from '@kognitive/shared'
+import { healthResponseSchema } from '@auction-house/shared'
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import path from 'node:path'
@@ -65,7 +65,7 @@ describe('app', () => {
   describe('serving the built client', () => {
     const dir = mkdtempSync(path.join(tmpdir(), 'kog-client-'))
     mkdirSync(path.join(dir, 'assets'))
-    writeFileSync(path.join(dir, 'index.html'), '<!doctype html><title>Kognitive</title>')
+    writeFileSync(path.join(dir, 'index.html'), '<!doctype html><title>Auction House</title>')
     writeFileSync(path.join(dir, 'assets', 'index-abc123.js'), 'console.log(1)')
     writeFileSync(path.join(dir, 'theme-init.js'), '// theme')
     const site = createApp({ prisma, bus: createRecordingBus().bus, clientDir: dir })
@@ -85,7 +85,7 @@ describe('app', () => {
       for (const route of ['/', '/s/abc123/auctions', '/s/abc123/admin/users']) {
         const res = await request(site).get(route).set('Accept', 'text/html')
         expect(res.status).toBe(200)
-        expect(res.text).toContain('<title>Kognitive</title>')
+        expect(res.text).toContain('<title>Auction House</title>')
         expect(res.headers['cache-control']).toBe('no-cache')
       }
     })
@@ -97,7 +97,7 @@ describe('app', () => {
 
       const missingAsset = await request(site).get('/assets/missing.js').set('Accept', '*/*')
       expect(missingAsset.status).toBe(404)
-      expect(missingAsset.text).not.toContain('<title>Kognitive</title>')
+      expect(missingAsset.text).not.toContain('<title>Auction House</title>')
 
       const post = await request(site).post('/s/abc/auctions').set('Accept', 'text/html')
       expect(post.status).toBe(404)

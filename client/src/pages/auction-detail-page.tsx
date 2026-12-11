@@ -5,7 +5,7 @@ import { ArrowLeft, Star } from 'lucide-react'
 import { Link, useParams } from 'react-router'
 import { StatusBadge } from '@/components/app/auction-status'
 import { ItemArt } from '@/components/app/item-art'
-import { KogAmount } from '@/components/app/kog-amount'
+import { CreditAmount } from '@/components/app/credit-amount'
 import { ErrorState } from '@/components/app/page-states'
 import { Button } from '@/components/ui/button'
 import { BidHistory } from '@/features/auctions/bid-history'
@@ -62,8 +62,8 @@ export function AuctionDetailPage() {
 
   const a = auction.data
   const facts = [
-    { label: 'Market value', value: <KogAmount value={a.marketValue} /> },
-    { label: 'Starting bid', value: <KogAmount value={a.startingBid} /> },
+    { label: 'Market value', value: <CreditAmount value={a.marketValue} /> },
+    { label: 'Starting bid', value: <CreditAmount value={a.startingBid} /> },
     { label: 'Opens', value: formatDateTime(a.startsAt) },
     { label: 'Closes', value: formatDateTime(a.endsAt) },
   ]

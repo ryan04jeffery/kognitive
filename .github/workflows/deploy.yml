@@ -98,7 +98,7 @@ jobs:
               "$IMAGE" "$SHA" "$GHCR_USER" "$GHCR_TOKEN"
             cat <<'REMOTE'
           set -euo pipefail
-          cd /opt/kognitive
+          cd /opt/auction-house
           git fetch --quiet origin
           git checkout --quiet --detach "$SHA"
           cd deploy

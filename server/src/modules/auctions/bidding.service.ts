@@ -3,7 +3,7 @@ import {
   minimumBid,
   type OutbidNotice,
   type PlaceBidResponse,
-} from '@kognitive/shared'
+} from '@auction-house/shared'
 import type { ScopedDb, ScopedTx } from '../../db/scoped'
 import { AppError, notFound, unauthorized } from '../../http/errors'
 import type { RealtimeBus } from '../../realtime/bus'
@@ -24,7 +24,7 @@ import { auctionCoreInclude, bidInclude, toAuctionCore, toBidView } from './auct
  *   1. the auction, `WHERE version = <read version>`, so two bids on the same auction cannot both
  *      win: the second one's UPDATE waits on the row lock, then matches zero rows;
  *   2. the bidder, `WHERE availableBalance >= amount`, so one user cannot spend the same
- *      KogBucks on two auctions at once.
+ *      credits on two auctions at once.
  * If either claim fails, the transaction rolls back and is retried against fresh state; a retry
  * usually turns into a precise error such as BID_TOO_LOW.
  */
@@ -107,15 +107,15 @@ async function attemptBid(
       409,
       'BID_TOO_LOW',
       auction.currentBid === null
-        ? `The starting bid is ${minimum} KogBucks`
-        : `Bid at least ${minimum} KogBucks to beat the current bid of ${auction.currentBid}`,
+        ? `The starting bid is ${minimum} credits`
+        : `Bid at least ${minimum} credits to beat the current bid of ${auction.currentBid}`,
     )
   }
   if (amount > user.availableBalance) {
     throw new BidError(
       409,
       'INSUFFICIENT_FUNDS',
-      `You have ${user.availableBalance} KogBucks available, which isn't enough for this bid`,
+      `You have ${user.availableBalance} credits available, which isn't enough for this bid`,
     )
   }
 

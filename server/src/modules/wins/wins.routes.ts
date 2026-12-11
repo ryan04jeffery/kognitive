@@ -1,4 +1,4 @@
-import { createReviewSchema, deliveryChoiceSchema } from '@kognitive/shared'
+import { createReviewSchema, deliveryChoiceSchema } from '@auction-house/shared'
 import { Router } from 'express'
 import { z } from 'zod'
 import { userCtx } from '../../http/context'

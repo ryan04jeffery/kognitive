@@ -1,5 +1,5 @@
 import { createId } from '@paralleldrive/cuid2'
-import { sandboxInfoSchema } from '@kognitive/shared'
+import { sandboxInfoSchema } from '@auction-house/shared'
 import request from 'supertest'
 import { afterAll, afterEach, describe, expect, it } from 'vitest'
 import { createApp, type AppDeps } from '../app'
@@ -218,7 +218,7 @@ describe('bots', () => {
     expect(await balanceViolations(s.db)).toEqual([])
   })
 
-  it('top up bots that are nearly out of KogBucks, through the ledger', async () => {
+  it('top up bots that are nearly out of credits, through the ledger', async () => {
     const { s, bots } = await withBots([10])
     await runBotsForSandbox(s.db, createRecordingBus().bus, {
       ...always,

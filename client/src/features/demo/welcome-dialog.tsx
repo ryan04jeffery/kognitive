@@ -32,11 +32,11 @@ export function WelcomeDialog() {
             About this project
           </p>
           <DialogTitle className="font-display text-2xl font-bold">
-            Welcome to Kognitive Auction
+            Welcome to Ryan’s Auction House
           </DialogTitle>
           <DialogDescription className="text-base leading-relaxed text-foreground/80">
-            Kognitive Auction started as a team project in my 2025–26 university course: a real-time
-            auction where teams bid KogBucks on prizes.
+            A remake of Kognitive Auction, a team project from my 2025–26 university course, where
+            teams bid play-money credits on prizes.
           </DialogDescription>
         </DialogHeader>
 

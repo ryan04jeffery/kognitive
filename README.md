@@ -1,24 +1,24 @@
-# Kognitive Auction
+# Ryan's Auction House
 
-A live auction app for teams. People bid play money (KogBucks) on prizes, and every price,
-outbid notice and chat message updates in real time.
+An auction app where teams bid play-money credits on prizes. Prices, outbid notices and chat
+update live.
 
-**Try it:** [kognitive.142-93-153-125.sslip.io](https://kognitive.142-93-153-125.sslip.io). No
-sign-up: you get your own private sandbox with teams, lots and a bidding history already in it.
+**Try it:** [auction-house.142-93-153-125.sslip.io](https://auction-house.142-93-153-125.sslip.io).
+No sign-up: you get a private sandbox with teams, lots and a bidding history already in it.
 
 ![Tour of the demo](docs/demo.gif)
 
 ## Background
 
-Kognitive started as a team project in my 2025–26 university course. When I went to put it on my
-resume the original code was gone, so I rebuilt it from scratch in 2026, with AI assistance. The
-idea is the same; a few things changed along the way:
+This is a remake of Kognitive Auction, a team project from my 2025–26 university course. The
+original code was lost, so I rebuilt it from scratch in 2026 with AI assistance. The idea is the
+same; a few things changed:
 
 - **Open bidding.** In the original, every bid was your whole balance. Now you bid any amount from
   the minimum up to what you have, and only that amount is held while you lead.
 - **Team lots.** Every auction belongs to one team, and only that team's members can bid on it.
   The admin picks the team when creating the lot.
-- **A sandbox per visitor**, so anyone can play admin and bidder without stepping on anyone else.
+- **A sandbox per visitor**, so anyone can play admin and bidder without affecting anyone else.
 - **Simulated bidders** and time controls, so there's always something happening.
 - **An admin dashboard** with live analytics, plus tools for teams, balances, unsold items and
   reviews.
@@ -59,11 +59,11 @@ another sandbox, and feature code only ever gets a database client scoped to the
 Idle sandboxes are deleted after 24 hours. There are tests that try to read, update and link
 across sandboxes and expect every attempt to fail.
 
-**Bidding.** A bid has to be at least the current price plus a step (5, 10, 25 or 50 KogBucks
+**Bidding.** A bid has to be at least the current price plus a step (5, 10, 25 or 50 credits
 depending on the price) and no more than what you have available. The amount is held until you
 win or get outbid. Each bid runs in a transaction that claims the auction by version number and
 the bidder's funds with a conditional update, so two bids landing at the same moment can't both
-win and nobody can spend the same KogBucks twice. Every balance change goes through an
+win and nobody can spend the same credits twice. Every balance change goes through an
 append-only ledger, and tests check that balances still add up after concurrent bids, settlement
 and admin changes.
 

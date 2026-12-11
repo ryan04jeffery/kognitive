@@ -1,4 +1,8 @@
-import { AUCTION_CATEGORIES, type AdminAuction, type CreateAuctionInput } from '@kognitive/shared'
+import {
+  AUCTION_CATEGORIES,
+  type AdminAuction,
+  type CreateAuctionInput,
+} from '@auction-house/shared'
 import { Loader2 } from 'lucide-react'
 import { useState } from 'react'
 import { Button } from '@/components/ui/button'

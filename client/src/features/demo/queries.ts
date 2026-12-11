@@ -4,7 +4,7 @@ import {
   type FastForwardInput,
   type FastForwardResult,
   type SandboxInfo,
-} from '@kognitive/shared'
+} from '@auction-house/shared'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useNavigate } from 'react-router'
 import { toast } from 'sonner'

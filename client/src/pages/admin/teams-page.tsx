@@ -1,4 +1,4 @@
-import { TEAM_COLORS, type AdminTeam, type TeamInput } from '@kognitive/shared'
+import { TEAM_COLORS, type AdminTeam, type TeamInput } from '@auction-house/shared'
 import { Check, Loader2, Pencil, Plus, Trash2, UsersRound } from 'lucide-react'
 import { useState } from 'react'
 import { EmptyState, ErrorState } from '@/components/app/page-states'

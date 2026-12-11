@@ -1,4 +1,4 @@
-// Kognitive Auction data model.
+// Ryan's Auction House data model.
 //
 // Multi-tenancy rules (enforced by tests in src/db/tenancy.test.ts):
 //  1. Every model except Sandbox is a tenant model and has a required `sandboxId`.
@@ -86,9 +86,9 @@ model User {
   displayName      String   @db.VarChar(60)
   role             Role     @default(USER)
   teamId           String?
-  /// KogBucks the user can bid with right now.
+  /// credits the user can bid with right now.
   availableBalance Int      @default(0)
-  /// KogBucks locked behind the user's current leading bid(s).
+  /// credits locked behind the user's current leading bid(s).
   heldBalance      Int      @default(0)
   /// Server-driven simulated bidder (never offered as a persona).
   isBot            Boolean  @default(false)
@@ -217,7 +217,7 @@ model Bid {
 }
 
 enum LedgerType {
-  GRANT // admin or seed gives KogBucks
+  GRANT // admin or seed gives credits
   ADJUST // admin sets a balance (amount is the signed delta)
   HOLD // available -> held when a bid leads
   RELEASE // held -> available when outbid

@@ -1,9 +1,9 @@
-import type { AuctionSummary } from '@kognitive/shared'
+import type { AuctionSummary } from '@auction-house/shared'
 import { Gavel, Trophy } from 'lucide-react'
 import { Link } from 'react-router'
 import { Countdown, StatusBadge } from '@/components/app/auction-status'
 import { ItemArt } from '@/components/app/item-art'
-import { KogAmount } from '@/components/app/kog-amount'
+import { CreditAmount } from '@/components/app/credit-amount'
 import { TeamTag } from '@/components/app/team-tag'
 import { UserAvatar } from '@/components/app/user-avatar'
 import { useSignedInSession } from '@/features/session/session'
@@ -65,7 +65,7 @@ export function AuctionCard({ auction }: { auction: AuctionSummary }) {
                   ? 'Final bid'
                   : 'Current bid'}
             </p>
-            <KogAmount value={price} className="text-lg" />
+            <CreditAmount value={price} className="text-lg" />
           </div>
           <div className="flex items-center gap-1.5 text-xs text-muted-foreground">
             {auction.leader && <UserAvatar user={auction.leader} size="xs" />}

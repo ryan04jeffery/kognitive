@@ -1,5 +1,10 @@
-import type { AuctionDetail, AuctionSort, AuctionView, ListAuctionsQuery } from '@kognitive/shared'
-import { listAuctionsQuerySchema } from '@kognitive/shared'
+import type {
+  AuctionDetail,
+  AuctionSort,
+  AuctionView,
+  ListAuctionsQuery,
+} from '@auction-house/shared'
+import { listAuctionsQuerySchema } from '@auction-house/shared'
 import type { ScopedDb } from '../../db/scoped'
 import type { Prisma } from '../../generated/prisma/client'
 import { notFound } from '../../http/errors'

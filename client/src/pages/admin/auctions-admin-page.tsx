@@ -1,10 +1,10 @@
-import type { AdminAuction, AuctionStatus } from '@kognitive/shared'
+import type { AdminAuction, AuctionStatus } from '@auction-house/shared'
 import { Gavel, MoreHorizontal, Pencil, Plus, Trash2 } from 'lucide-react'
 import { useState } from 'react'
 import { Link } from 'react-router'
 import { TeamTag } from '@/components/app/team-tag'
 import { StatusBadge } from '@/components/app/auction-status'
-import { KogAmount } from '@/components/app/kog-amount'
+import { CreditAmount } from '@/components/app/credit-amount'
 import { EmptyState, ErrorState } from '@/components/app/page-states'
 import {
   AlertDialog,
@@ -129,10 +129,10 @@ export function AuctionsAdminPage() {
                   </TableCell>
                   <TableCell className="text-right">
                     {a.currentBid !== null ? (
-                      <KogAmount value={a.currentBid} />
+                      <CreditAmount value={a.currentBid} />
                     ) : (
                       <span className="text-sm text-muted-foreground">
-                        from <KogAmount value={a.startingBid} className="font-normal" />
+                        from <CreditAmount value={a.startingBid} className="font-normal" />
                       </span>
                     )}
                   </TableCell>

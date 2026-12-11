@@ -1,4 +1,4 @@
-import type { UserRef } from '@kognitive/shared'
+import type { UserRef } from '@auction-house/shared'
 import { initials } from '@/lib/format'
 import { cn } from '@/lib/utils'
 import { swatch } from './palette'

@@ -4,7 +4,7 @@ import {
   type FastForwardInput,
   type FastForwardResult,
   type SandboxInfo,
-} from '@kognitive/shared'
+} from '@auction-house/shared'
 import type { BasePrismaClient } from '../db/client'
 import type { Sandbox } from '../generated/prisma/client'
 import { AppError } from '../http/errors'

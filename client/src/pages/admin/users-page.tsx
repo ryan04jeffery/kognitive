@@ -1,7 +1,7 @@
-import type { AdminUser, CreateUserInput, Role } from '@kognitive/shared'
+import type { AdminUser, CreateUserInput, Role } from '@auction-house/shared'
 import { Bot, Coins, Loader2, MoreHorizontal, Pencil, Plus, Users } from 'lucide-react'
 import { useState } from 'react'
-import { KogAmount } from '@/components/app/kog-amount'
+import { CreditAmount } from '@/components/app/credit-amount'
 import { EmptyState, ErrorState } from '@/components/app/page-states'
 import { swatches } from '@/components/app/palette'
 import { UserAvatar } from '@/components/app/user-avatar'
@@ -59,7 +59,7 @@ export function UsersPage() {
     <>
       <AdminPageHeader
         title="Users"
-        description="Everyone in this sandbox, their teams and their KogBucks."
+        description="Everyone in this sandbox, their teams and their credits."
         actions={
           <Button onClick={() => setDialog({ kind: 'user', user: null })}>
             <Plus /> Add user
@@ -125,7 +125,7 @@ export function UsersPage() {
                     )}
                   </TableCell>
                   <TableCell className="text-right">
-                    <KogAmount value={u.availableBalance} />
+                    <CreditAmount value={u.availableBalance} />
                   </TableCell>
                   <TableCell className="tabular hidden text-right text-muted-foreground sm:table-cell">
                     {formatAmount(u.heldBalance)}
@@ -267,7 +267,7 @@ function UserDialog({ user, onClose }: { user: AdminUser | null; onClose: () => 
               </Select>
             </FormField>
             {!user && (
-              <FormField id="u-balance" label="Starting KogBucks">
+              <FormField id="u-balance" label="Starting credits">
                 <Input
                   id="u-balance"
                   type="number"
@@ -318,13 +318,13 @@ function BalanceDialog({ user, onClose }: { user: AdminUser; onClose: () => void
           <DialogHeader>
             <DialogTitle>Set {user.displayName}'s balance</DialogTitle>
             <DialogDescription>
-              Changes their available KogBucks. Held KogBucks ({formatAmount(user.heldBalance)})
-              back leading bids and can't be changed here. The change is recorded in the ledger.
+              Changes their available credits. Held credits ({formatAmount(user.heldBalance)}) back
+              leading bids and can't be changed here. The change is recorded in the ledger.
             </DialogDescription>
           </DialogHeader>
           <FormField
             id="b-value"
-            label="Available KogBucks"
+            label="Available credits"
             hint={
               delta === 0
                 ? 'No change'

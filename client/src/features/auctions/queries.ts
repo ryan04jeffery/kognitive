@@ -4,7 +4,7 @@ import type {
   AuctionSummary,
   AuctionView,
   PlaceBidResponse,
-} from '@kognitive/shared'
+} from '@auction-house/shared'
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { meQueryKey, useSignedInSession } from '@/features/session/session'
 import { api, sandboxPath } from '@/lib/api'

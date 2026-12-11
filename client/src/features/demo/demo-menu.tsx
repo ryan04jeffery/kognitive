@@ -1,4 +1,4 @@
-import type { Persona } from '@kognitive/shared'
+import type { Persona } from '@auction-house/shared'
 import {
   Check,
   Clock,

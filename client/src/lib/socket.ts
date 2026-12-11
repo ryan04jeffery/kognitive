@@ -1,4 +1,4 @@
-import type { ClientToServerEvents, ServerToClientEvents, SocketAuth } from '@kognitive/shared'
+import type { ClientToServerEvents, ServerToClientEvents, SocketAuth } from '@auction-house/shared'
 import { io, type Socket } from 'socket.io-client'
 
 export type AppSocket = Socket<ServerToClientEvents, ClientToServerEvents>

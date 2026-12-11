@@ -10,7 +10,7 @@ import {
   teamInputSchema,
   updateAuctionSchema,
   updateUserSchema,
-} from '@kognitive/shared'
+} from '@auction-house/shared'
 import { Router } from 'express'
 import { z } from 'zod'
 import { userCtx } from '../../http/context'

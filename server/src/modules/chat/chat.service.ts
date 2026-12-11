@@ -1,4 +1,4 @@
-import type { ChatChannel, ChatMessage, ChatPage } from '@kognitive/shared'
+import type { ChatChannel, ChatMessage, ChatPage } from '@auction-house/shared'
 import type { ScopedDb } from '../../db/scoped'
 import type { Prisma, User } from '../../generated/prisma/client'
 import { AppError, notFound } from '../../http/errors'

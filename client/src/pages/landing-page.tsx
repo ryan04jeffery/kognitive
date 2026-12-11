@@ -1,10 +1,10 @@
-import type { SandboxInfo } from '@kognitive/shared'
+import type { SandboxInfo } from '@auction-house/shared'
 import { useMutation, useQuery } from '@tanstack/react-query'
 import { ArrowRight, ArrowUpRight, Loader2 } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { Link, useNavigate } from 'react-router'
 import { toast } from 'sonner'
-import { KogAmount } from '@/components/app/kog-amount'
+import { CreditAmount } from '@/components/app/credit-amount'
 import { Logo } from '@/components/app/logo'
 import { ThemeToggle } from '@/components/app/theme-toggle'
 import { Button } from '@/components/ui/button'
@@ -83,9 +83,8 @@ export function LandingPage() {
               with your team.
             </h1>
             <p className="mt-6 max-w-lg text-lg leading-relaxed text-pretty text-muted-foreground">
-              Teams bid KogBucks on prizes and every price updates the moment someone bids. Open a
-              sandbox of your own and try it from both sides of the room: the person running it, and
-              the people bidding.
+              An auction app where teams bid play-money credits on prizes. Prices update live. You
+              get a private sandbox to try it as the admin and as a bidder.
             </p>
 
             {current.data && (
@@ -247,7 +246,7 @@ function LotPreview() {
           <div className="mt-3 flex items-end justify-between">
             <div>
               <p className="text-xs text-muted-foreground">Current bid</p>
-              <KogAmount
+              <CreditAmount
                 key={latest.amount}
                 value={latest.amount}
                 className="text-3xl tracking-tight motion-safe:animate-in motion-safe:fade-in motion-safe:slide-in-from-bottom-1"

@@ -6,7 +6,7 @@ import {
   reviewViewSchema,
   winSchema,
   type Analytics,
-} from '@kognitive/shared'
+} from '@auction-house/shared'
 import request from 'supertest'
 import { afterAll, afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { z } from 'zod'
@@ -477,8 +477,8 @@ describe('analytics', () => {
       upcomingAuctions: 1,
       bidsLast24h: 2,
       activeBiddersLast24h: 2,
-      kogBucksInCirculation: 200, // Bruno's refunded bid; Alice spent all of hers
-      kogBucksSpent: 300,
+      creditsInCirculation: 200, // Bruno's refunded bid; Alice spent all of hers
+      creditsSpent: 300,
       unsoldAwaitingAction: 1,
       pendingReviews: 0,
     })

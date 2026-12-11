@@ -19,20 +19,20 @@ jobs:
       mysql:
         image: mysql:8.4
         env:
-          MYSQL_ROOT_PASSWORD: kognitive
-          MYSQL_DATABASE: kognitive_test
+          MYSQL_ROOT_PASSWORD: auction-house
+          MYSQL_DATABASE: auction_house_test
         ports:
           - 3306:3306
         options: >-
-          --health-cmd="mysqladmin ping -h localhost -pkognitive"
+          --health-cmd="mysqladmin ping -h localhost -pauction-house"
           --health-interval=5s
           --health-timeout=5s
           --health-retries=20
 
     env:
       # CI-only throwaway credentials for the ephemeral service container above.
-      DATABASE_URL: mysql://root:kognitive@127.0.0.1:3306/kognitive_test
-      TEST_DATABASE_URL: mysql://root:kognitive@127.0.0.1:3306/kognitive_test
+      DATABASE_URL: mysql://root:auction-house@127.0.0.1:3306/auction_house_test
+      TEST_DATABASE_URL: mysql://root:auction-house@127.0.0.1:3306/auction_house_test
 
     steps:
       - uses: actions/checkout@v4
@@ -58,19 +58,19 @@ jobs:
       mysql:
         image: mysql:8.4
         env:
-          MYSQL_ROOT_PASSWORD: kognitive
-          MYSQL_DATABASE: kognitive_e2e
+          MYSQL_ROOT_PASSWORD: auction-house
+          MYSQL_DATABASE: auction_house_e2e
         ports:
           - 3306:3306
         options: >-
-          --health-cmd="mysqladmin ping -h localhost -pkognitive"
+          --health-cmd="mysqladmin ping -h localhost -pauction-house"
           --health-interval=5s
           --health-timeout=5s
           --health-retries=20
 
     env:
       # CI-only throwaway credentials for the ephemeral service container above.
-      DATABASE_URL: mysql://root:kognitive@127.0.0.1:3306/kognitive_e2e
+      DATABASE_URL: mysql://root:auction-house@127.0.0.1:3306/auction_house_e2e
 
     steps:
       - uses: actions/checkout@v4
@@ -107,6 +107,6 @@ jobs:
         with:
           context: .
           push: false
-          tags: kognitive:ci
+          tags: auction-house:ci
           cache-from: type=gha
           cache-to: type=gha,mode=max

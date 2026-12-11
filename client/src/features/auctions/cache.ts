@@ -1,4 +1,4 @@
-import type { AuctionCore, AuctionDetail, AuctionSummary, BidView } from '@kognitive/shared'
+import type { AuctionCore, AuctionDetail, AuctionSummary, BidView } from '@auction-house/shared'
 import type { QueryClient } from '@tanstack/react-query'
 
 /** Query keys for auction data; everything is namespaced by sandbox. */

@@ -1,4 +1,4 @@
-import type { AuctionCore, Balance } from '@kognitive/shared'
+import type { AuctionCore, Balance } from '@auction-house/shared'
 import type { ScopedDb } from '../../db/scoped'
 import type { RealtimeBus } from '../../realtime/bus'
 import { auctionCoreInclude, toAuctionCore } from './auctions.serialize'

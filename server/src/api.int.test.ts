@@ -8,7 +8,7 @@ import {
   placeBidResponseSchema,
   type AuctionSummary,
   type Persona,
-} from '@kognitive/shared'
+} from '@auction-house/shared'
 import request from 'supertest'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import { z } from 'zod'

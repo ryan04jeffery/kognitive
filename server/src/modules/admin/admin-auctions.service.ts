@@ -4,7 +4,7 @@ import type {
   ReassignInput,
   RelistInput,
   UpdateAuctionInput,
-} from '@kognitive/shared'
+} from '@auction-house/shared'
 import type { ScopedDb } from '../../db/scoped'
 import type { Auction, AuctionResolution, AuctionStatus } from '../../generated/prisma/client'
 import { AppError, conflict, notFound } from '../../http/errors'
@@ -205,7 +205,7 @@ export async function reassignAuction(db: ScopedDb, auctionId: string, input: Re
       throw conflict(`${user.displayName} isn't in the team this item is for`, 'WRONG_TEAM')
     if (user.availableBalance < input.price)
       throw conflict(
-        `${user.displayName} only has ${user.availableBalance} KogBucks available`,
+        `${user.displayName} only has ${user.availableBalance} credits available`,
         'INSUFFICIENT_FUNDS',
       )
 

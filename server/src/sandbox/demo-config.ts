@@ -8,7 +8,7 @@ export interface DemoConfig {
 }
 
 export const defaultDemoConfig: DemoConfig = {
-  ipHashSalt: 'kognitive-dev-salt',
+  ipHashSalt: 'auction-house-dev-salt',
   maxActiveSandboxes: 500,
   sandboxesPerIpPerHour: 10,
   secureCookies: false,

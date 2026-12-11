@@ -1,4 +1,4 @@
-import { CHAT_MESSAGE_MAX, type ChatChannel } from '@kognitive/shared'
+import { CHAT_MESSAGE_MAX, type ChatChannel } from '@auction-house/shared'
 import { ArrowDown, Loader2, MessagesSquare, SendHorizontal, Users } from 'lucide-react'
 import { useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent } from 'react'
 import { toast } from 'sonner'

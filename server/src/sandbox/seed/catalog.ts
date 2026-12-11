@@ -170,10 +170,10 @@ export const CATALOG: readonly CatalogItem[] = [
   },
   {
     slug: 'hoodie-limited',
-    title: 'Limited-Edition Kognitive Hoodie',
+    title: 'Limited-Edition Campus Hoodie',
     category: 'Campus',
     marketValue: 90,
-    description: 'Heavyweight embroidered hoodie from the first Kognitive cohort. Only 50 made.',
+    description: 'Heavyweight embroidered hoodie from the first course cohort. Only 50 made.',
   },
   {
     slug: 'mirrorless-camera',
@@ -229,7 +229,7 @@ export const AVATAR_COLORS = [
   'fuchsia',
 ] as const
 
-export const DEMO_EMAIL_DOMAIN = 'kognitive.demo'
+export const DEMO_EMAIL_DOMAIN = 'auction-house.demo'
 
 export const GLOBAL_CHAT_LINES: readonly string[] = [
   'Anyone else eyeing the headphones? 👀',
@@ -238,11 +238,11 @@ export const GLOBAL_CHAT_LINES: readonly string[] = [
   'GG to whoever won the espresso machine',
   'Is the courier option worth it or is pickup faster?',
   'New items just dropped, check the upcoming tab',
-  "I'm saving my KogBucks for the camera kit",
+  "I'm saving my credits for the camera kit",
   'That auction is ending in a few minutes, last chance!',
   'How do holds work again? Half my balance is held',
   'Your balance is held while you lead and released if someone outbids you',
-  'Nice, got my KogBucks back after being outbid',
+  'Nice, got my credits back after being outbid',
   'The drone went for way more than I expected',
   'Who is on Byte Brigade? Let’s coordinate',
   'Reminder: you can favourite items to keep track of them',
@@ -275,7 +275,7 @@ export const TEAM_CHAT_LINES: readonly string[] = [
 export const REVIEW_TEXTS: Record<number, readonly string[]> = {
   5: [
     'Exactly as described and picked up the same day. Would bid again!',
-    'Fantastic item, worth every KogBuck.',
+    'Fantastic item, worth every credit.',
     'Arrived quickly by courier and works perfectly.',
   ],
   4: [
@@ -286,16 +286,16 @@ export const REVIEW_TEXTS: Record<number, readonly string[]> = {
 }
 
 export const REJECTED_REVIEW_TEXT =
-  'BUY CHEAP KOGBUCKS AT totally-legit-kogbucks.example !!! best rates'
+  'BUY CHEAP CREDITS AT totally-legit-credits.example !!! best rates'
 
 export const ANNOUNCEMENTS = [
   {
-    title: 'Welcome to Kognitive Auction',
-    body: 'Bid as much as you like, up to your available KogBucks. While you lead, your bid is held. If you are outbid, it comes straight back to you. Good luck!',
+    title: 'Welcome to the auction house',
+    body: 'Bid as much as you like, up to your available credits. While you lead, your bid is held. If you are outbid, it comes straight back to you. Good luck!',
   },
   {
     title: 'Allowance has landed',
-    body: 'Everyone has received a fresh KogBucks allowance. Check your balance in the header.',
+    body: 'Everyone has received a fresh allowance of credits. Check your balance in the header.',
   },
   {
     title: 'New items tonight',

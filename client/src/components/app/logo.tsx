@@ -1,6 +1,6 @@
 import { cn } from '@/lib/utils'
 
-/** The brand mark: an auction paddle, tilted mid-raise, with a "K" lot mark. */
+/** The brand mark: an auction paddle, tilted mid-raise, with an "R" lot mark. */
 export function PaddleMark({ className }: { className?: string }) {
   return (
     <svg viewBox="0 0 24 24" aria-hidden className={cn('size-7 shrink-0', className)}>
@@ -13,8 +13,8 @@ export function PaddleMark({ className }: { className?: string }) {
           strokeLinecap="round"
           fill="none"
         >
-          <path d="M9.6 4.4v6.4" />
-          <path d="M14.4 4.4 10.4 7.6l4.2 3.2" strokeLinejoin="round" />
+          <path d="M9.4 10.8V4.4h3a1.8 1.8 0 0 1 0 3.6h-3" strokeLinejoin="round" />
+          <path d="m12 8 2.6 2.8" />
         </g>
       </g>
     </svg>
@@ -28,11 +28,11 @@ export function Logo({ className, compact = false }: { className?: string; compa
       <PaddleMark />
       <span
         className={cn(
-          'font-display text-[1.2rem] leading-none font-bold tracking-[-0.03em]',
+          'font-display text-[1.15rem] leading-none font-bold tracking-[-0.02em] whitespace-nowrap',
           compact && 'sr-only sm:not-sr-only',
         )}
       >
-        kognitive
+        Ryan’s Auction House
       </span>
     </span>
   )

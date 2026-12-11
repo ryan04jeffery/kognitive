@@ -3,7 +3,7 @@ import { useSyncExternalStore } from 'react'
 /** Light / dark / follow-the-system theme, persisted per browser. See public/theme-init.js. */
 export type ThemePreference = 'light' | 'dark' | 'system'
 
-const KEY = 'kognitive:theme'
+const KEY = 'auction-house:theme'
 const media = () => window.matchMedia('(prefers-color-scheme: dark)')
 const listeners = new Set<() => void>()
 

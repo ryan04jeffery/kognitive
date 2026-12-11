@@ -2,7 +2,7 @@
 // A separate file rather than an inline script, so the page works under a strict CSP.
 ;(function () {
   try {
-    var saved = localStorage.getItem('kognitive:theme')
+    var saved = localStorage.getItem('auction-house:theme')
     var dark =
       saved === 'dark' ||
       ((saved === null || saved === 'system') &&

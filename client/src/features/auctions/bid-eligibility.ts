@@ -1,4 +1,4 @@
-import { type AuctionCore, type Me, minimumBid } from '@kognitive/shared'
+import { type AuctionCore, type Me, minimumBid } from '@auction-house/shared'
 
 export type BidEligibility =
   | { canBid: true; minimum: number; maximum: number }
@@ -56,7 +56,7 @@ export function bidEligibility(
       reason: 'too-low',
       message:
         me.heldBalance > 0
-          ? `The minimum bid is ${minimum}, more than you have free. Some of your KogBucks are held in other bids and come back if you’re outbid.`
+          ? `The minimum bid is ${minimum}, more than you have free. Some of your credits are held in other bids and come back if you’re outbid.`
           : `The minimum bid is ${minimum}, more than you have available.`,
     }
   }

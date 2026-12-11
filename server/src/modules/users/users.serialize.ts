@@ -1,4 +1,4 @@
-import type { Me, Persona, TeamRef, UserRef } from '@kognitive/shared'
+import type { Me, Persona, TeamRef, UserRef } from '@auction-house/shared'
 import type { Team, User } from '../../generated/prisma/client'
 
 export const userInclude = { team: true } as const

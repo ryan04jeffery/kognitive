@@ -1,4 +1,4 @@
-import { createSandboxRequestSchema } from '@kognitive/shared'
+import { createSandboxRequestSchema } from '@auction-house/shared'
 import { Router } from 'express'
 import type { BasePrismaClient } from '../db/client'
 import type { DemoConfig } from './demo-config'

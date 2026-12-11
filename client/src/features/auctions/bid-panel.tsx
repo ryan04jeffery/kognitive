@@ -1,9 +1,9 @@
-import { type AuctionDetail, bidIncrement } from '@kognitive/shared'
+import { type AuctionDetail, bidIncrement } from '@auction-house/shared'
 import { CircleCheck, Coins, Info, Loader2 } from 'lucide-react'
 import { useId, useState } from 'react'
 import { toast } from 'sonner'
 import { Countdown } from '@/components/app/auction-status'
-import { KogAmount } from '@/components/app/kog-amount'
+import { CreditAmount } from '@/components/app/credit-amount'
 import { UserAvatar } from '@/components/app/user-avatar'
 import { Button } from '@/components/ui/button'
 import { useSignedInSession } from '@/features/session/session'
@@ -42,7 +42,7 @@ export function BidPanel({ auction }: { auction: AuctionDetail }) {
                 ? 'Winning bid'
                 : 'Current bid'}
         </p>
-        <KogAmount
+        <CreditAmount
           value={auction.currentBid ?? auction.startingBid}
           className="text-4xl tracking-tight"
         />
@@ -132,7 +132,7 @@ function BidForm({
   const amount = Number(draft)
   const error =
     draft.trim() === '' || !Number.isInteger(amount)
-      ? 'Enter a whole number of KogBucks.'
+      ? 'Enter a whole number of credits.'
       : amount < minimum
         ? `The minimum bid is ${formatAmount(minimum)}.`
         : amount > maximum

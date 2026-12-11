@@ -1,4 +1,4 @@
-import { ANNOUNCEMENT_BODY_MAX, ANNOUNCEMENT_TITLE_MAX } from '@kognitive/shared'
+import { ANNOUNCEMENT_BODY_MAX, ANNOUNCEMENT_TITLE_MAX } from '@auction-house/shared'
 import { Loader2, Megaphone } from 'lucide-react'
 import { useState } from 'react'
 import { toast } from 'sonner'

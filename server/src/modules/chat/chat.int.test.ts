@@ -1,4 +1,4 @@
-import { chatMessageSchema, chatPageSchema, type ChatMessage } from '@kognitive/shared'
+import { chatMessageSchema, chatPageSchema, type ChatMessage } from '@auction-house/shared'
 import request from 'supertest'
 import { afterAll, afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { createApp } from '../../app'
@@ -163,7 +163,7 @@ describe('announcements', () => {
     const res = await request(app)
       .post(url('/announcements'))
       .set('Authorization', `Bearer ${await tokenFor(alice.id)}`)
-      .send({ title: 'Free KogBucks', body: 'not really' })
+      .send({ title: 'Free credits', body: 'not really' })
     expect(res.status).toBe(403)
     expect(recorder.events).toEqual([])
     expect(await s.db.announcement.count()).toBe(0)
