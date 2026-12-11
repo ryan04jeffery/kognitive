@@ -3,7 +3,7 @@
 An auction app where teams bid play-money credits on prizes. Prices, outbid notices and chat
 update live.
 
-**Try it:** [auction-house.142-93-153-125.sslip.io](https://auction-house.142-93-153-125.sslip.io).
+**Try it:** [auction.ryanjeffery.dev](https://auction.ryanjeffery.dev).
 No sign-up: you get a private sandbox with teams, lots and a bidding history already in it.
 
 ![Tour of the demo](docs/demo.gif)
