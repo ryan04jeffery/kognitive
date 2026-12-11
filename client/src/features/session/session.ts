@@ -1,4 +1,4 @@
-import type { Me } from '@kognitive/shared'
+import type { Me } from '@auction-house/shared'
 import { createContext, useContext } from 'react'
 
 export interface SessionValue {

@@ -1,4 +1,4 @@
-import type { ApiError } from '@kognitive/shared'
+import type { ApiError } from '@auction-house/shared'
 import type { ErrorRequestHandler } from 'express'
 import { z } from 'zod'
 

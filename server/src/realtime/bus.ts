@@ -1,4 +1,4 @@
-import { socketRooms, type ServerToClientEvents } from '@kognitive/shared'
+import { socketRooms, type ServerToClientEvents } from '@auction-house/shared'
 
 /**
  * Outbound real-time events. Services describe *what* happened; the bus decides how it reaches

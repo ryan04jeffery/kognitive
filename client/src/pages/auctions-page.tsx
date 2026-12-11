@@ -4,7 +4,7 @@ import {
   auctionViewSchema,
   type AuctionSort,
   type AuctionView,
-} from '@kognitive/shared'
+} from '@auction-house/shared'
 import { Gavel, Heart, Search, Star } from 'lucide-react'
 import { useDeferredValue } from 'react'
 import { useSearchParams } from 'react-router'

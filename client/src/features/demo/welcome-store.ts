@@ -4,7 +4,7 @@ import { useSyncExternalStore } from 'react'
  * The "about this project" welcome: shown automatically once per browser, reopenable from the Demo
  * menu. A tiny external store so the header and the layout share one open state.
  */
-const SEEN_KEY = 'kognitive:welcome-seen'
+const SEEN_KEY = 'auction-house:welcome-seen'
 let open = false
 const listeners = new Set<() => void>()
 const emit = () => listeners.forEach((l) => l())

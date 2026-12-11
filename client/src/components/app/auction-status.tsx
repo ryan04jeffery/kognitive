@@ -1,4 +1,4 @@
-import type { AuctionCore } from '@kognitive/shared'
+import type { AuctionCore } from '@auction-house/shared'
 import { Badge } from '@/components/ui/badge'
 import { useServerNow } from '@/lib/clock'
 import { formatCountdown, formatRelative } from '@/lib/format'

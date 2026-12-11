@@ -31,8 +31,8 @@ export const TEAM_COLORS = [
   'fuchsia',
 ] as const
 
-const MAX_KOGBUCKS = 1_000_000
-const kogBucks = z.number().int().min(0).max(MAX_KOGBUCKS)
+const MAX_CREDITS = 1_000_000
+const credits = z.number().int().min(0).max(MAX_CREDITS)
 const isoDate = z.iso.datetime({ offset: true })
 const trimmed = (min: number, max: number, label: string) =>
   z
@@ -53,8 +53,8 @@ const auctionFields = z.object({
     .max(500)
     .nullable()
     .optional(),
-  marketValue: kogBucks.min(1),
-  startingBid: kogBucks.min(1),
+  marketValue: credits.min(1),
+  startingBid: credits.min(1),
   startsAt: isoDate,
   endsAt: isoDate,
 })
@@ -81,11 +81,11 @@ export const adminAuctionSchema = auctionCoreSchema.extend({
 export type AdminAuction = z.infer<typeof adminAuctionSchema>
 
 export const relistSchema = z
-  .object({ startsAt: isoDate, endsAt: isoDate, startingBid: kogBucks.min(1).optional() })
+  .object({ startsAt: isoDate, endsAt: isoDate, startingBid: credits.min(1).optional() })
   .refine(endsAfterStart, { message: 'The auction must end after it starts', path: ['endsAt'] })
 export type RelistInput = z.infer<typeof relistSchema>
 
-export const reassignSchema = z.object({ userId: z.string().min(1), price: kogBucks })
+export const reassignSchema = z.object({ userId: z.string().min(1), price: credits })
 export type ReassignInput = z.infer<typeof reassignSchema>
 
 // ─────────────────────────────────────────────────────────────── users & teams
@@ -108,14 +108,14 @@ export const createUserSchema = z.object({
   email: z.email().max(191),
   role: roleSchema,
   teamId: z.string().nullable(),
-  availableBalance: kogBucks,
+  availableBalance: credits,
 })
 export type CreateUserInput = z.infer<typeof createUserSchema>
 
 export const updateUserSchema = createUserSchema.omit({ availableBalance: true }).partial()
 export type UpdateUserInput = z.infer<typeof updateUserSchema>
 
-export const setBalanceSchema = z.object({ availableBalance: kogBucks })
+export const setBalanceSchema = z.object({ availableBalance: credits })
 
 export const adminTeamSchema = teamRefSchema.extend({
   members: z.array(userRefSchema),
@@ -194,14 +194,14 @@ export interface Analytics {
     upcomingAuctions: number
     bidsLast24h: number
     activeBiddersLast24h: number
-    kogBucksInCirculation: number
-    kogBucksSpent: number
+    creditsInCirculation: number
+    creditsSpent: number
     unsoldAwaitingAction: number
     pendingReviews: number
   }
   /** 24 hourly buckets, oldest first. */
   bidsPerHour: { hour: string; bids: number }[]
-  /** 14 daily buckets, oldest first. Revenue is KogBucks captured by won auctions. */
+  /** 14 daily buckets, oldest first. Revenue is credits captured by won auctions. */
   dailySales: { date: string; itemsSold: number; revenue: number }[]
   categoryRevenue: { category: string; revenue: number; itemsSold: number }[]
   teamLeaderboard: {

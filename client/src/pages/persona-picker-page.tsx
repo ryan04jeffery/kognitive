@@ -1,4 +1,4 @@
-import type { Persona } from '@kognitive/shared'
+import type { Persona } from '@auction-house/shared'
 import { useMutation } from '@tanstack/react-query'
 import { ArrowRight, Loader2 } from 'lucide-react'
 import { Link } from 'react-router'

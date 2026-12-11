@@ -3,7 +3,7 @@ import {
   type ChatChannel,
   type ChatMessage,
   type ChatPage,
-} from '@kognitive/shared'
+} from '@auction-house/shared'
 import {
   useInfiniteQuery,
   useMutation,

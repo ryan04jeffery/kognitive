@@ -1,4 +1,4 @@
-import { createAnnouncementSchema } from '@kognitive/shared'
+import { createAnnouncementSchema } from '@auction-house/shared'
 import { Router } from 'express'
 import { userCtx } from '../../http/context'
 import { forbidden } from '../../http/errors'

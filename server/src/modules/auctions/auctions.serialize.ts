@@ -1,4 +1,4 @@
-import type { AuctionCore, AuctionSummary, BidView } from '@kognitive/shared'
+import type { AuctionCore, AuctionSummary, BidView } from '@auction-house/shared'
 import type { Auction, Bid, User } from '../../generated/prisma/client'
 import { toUserRef } from '../users/users.serialize'
 

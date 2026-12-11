@@ -1,4 +1,4 @@
-import type { Announcement, CreateAnnouncement } from '@kognitive/shared'
+import type { Announcement, CreateAnnouncement } from '@auction-house/shared'
 import { useMutation, useQuery, useQueryClient, type QueryClient } from '@tanstack/react-query'
 import { useSignedInSession } from '@/features/session/session'
 import { api, sandboxPath } from '@/lib/api'

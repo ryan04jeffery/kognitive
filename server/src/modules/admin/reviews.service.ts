@@ -4,7 +4,7 @@ import type {
   ReviewStatus,
   ReviewView,
   Win,
-} from '@kognitive/shared'
+} from '@auction-house/shared'
 import type { ScopedDb } from '../../db/scoped'
 import { conflict, notFound } from '../../http/errors'
 import { toUserRef } from '../users/users.serialize'

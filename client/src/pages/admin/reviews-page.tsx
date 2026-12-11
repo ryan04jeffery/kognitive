@@ -1,4 +1,4 @@
-import type { ReviewStatus } from '@kognitive/shared'
+import type { ReviewStatus } from '@auction-house/shared'
 import { Check, MessageSquareQuote, X } from 'lucide-react'
 import { useState } from 'react'
 import { Link } from 'react-router'

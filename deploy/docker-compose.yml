@@ -1,17 +1,17 @@
-# Kognitive on the Droplet. Runs behind the shared Caddy in /opt/proxy (see proxy/), which owns
-# ports 80/443 and reaches the app as `kognitive-app` on the shared `web` network.
-#   app    - the Kognitive image (API, WebSockets and the built client)
+# The auction house on the Droplet. Runs behind the shared Caddy in /opt/proxy (see proxy/), which owns
+# ports 80/443 and reaches the app as `auction-house-app` on the shared `web` network.
+#   app    - the app image (API, WebSockets and the built client)
 #   mysql  - the database, on this project's private network only
 #
 # Usage (from this folder, with a filled-in .env next to this file):
 #   docker compose pull && docker compose up -d      # use the image CI published
 #   docker compose up -d --build                     # or build it on the server
 
-name: kognitive
+name: auction-house
 
 services:
   app:
-    image: ${APP_IMAGE:-ghcr.io/ryan04jeffery/kognitive:latest}
+    image: ${APP_IMAGE:-ghcr.io/ryan04jeffery/ryans-auction-house:latest}
     build:
       context: ..
     restart: unless-stopped
@@ -21,7 +21,7 @@ services:
     environment:
       NODE_ENV: production
       PORT: '4000'
-      DATABASE_URL: mysql://kognitive:${MYSQL_PASSWORD:?Set MYSQL_PASSWORD}@mysql:3306/kognitive
+      DATABASE_URL: mysql://auction_house:${MYSQL_PASSWORD:?Set MYSQL_PASSWORD}@mysql:3306/auction_house
       IP_HASH_SALT: ${IP_HASH_SALT:?Set IP_HASH_SALT}
       # Caddy is the one proxy hop in front of the app.
       TRUST_PROXY: '1'
@@ -31,7 +31,7 @@ services:
     networks:
       default:
       web:
-        aliases: [kognitive-app]
+        aliases: [auction-house-app]
     healthcheck:
       test:
         [
@@ -55,8 +55,8 @@ services:
     restart: unless-stopped
     environment:
       MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:?Set MYSQL_ROOT_PASSWORD}
-      MYSQL_DATABASE: kognitive
-      MYSQL_USER: kognitive
+      MYSQL_DATABASE: auction_house
+      MYSQL_USER: auction_house
       MYSQL_PASSWORD: ${MYSQL_PASSWORD:?Set MYSQL_PASSWORD}
     # Sized for a small Droplet. No binary log: there are no replicas, it saves disk, and it lets
     # the app's (non-root) user create the migrations' triggers.

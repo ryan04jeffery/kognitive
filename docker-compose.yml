@@ -1,18 +1,20 @@
+name: auction-house
+
 services:
   mysql:
     image: mysql:8.4
-    container_name: kognitive-mysql
+    container_name: auction-house-mysql
     restart: unless-stopped
     environment:
-      MYSQL_ROOT_PASSWORD: kognitive
-      MYSQL_DATABASE: kognitive
+      MYSQL_ROOT_PASSWORD: auction-house
+      MYSQL_DATABASE: auction_house
     ports:
       - '3307:3306' # 3307 on the host so it never clashes with a locally installed MySQL
     volumes:
       - mysql-data:/var/lib/mysql
       - ./docker/mysql-init:/docker-entrypoint-initdb.d:ro
     healthcheck:
-      test: ['CMD', 'mysqladmin', 'ping', '-h', 'localhost', '-pkognitive']
+      test: ['CMD', 'mysqladmin', 'ping', '-h', 'localhost', '-pauction-house']
       interval: 5s
       timeout: 5s
       retries: 20

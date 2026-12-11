@@ -7,7 +7,7 @@ import type {
   Balance,
   ReviewStatus,
   ReviewView,
-} from '@kognitive/shared'
+} from '@auction-house/shared'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { toast } from 'sonner'
 import { auctionKeys } from '@/features/auctions/cache'

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { minimumBid } from '@kognitive/shared'
+import { minimumBid } from '@auction-house/shared'
 import {
   botsNeedingTopUp,
   chooseBotBid,

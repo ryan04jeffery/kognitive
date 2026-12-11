@@ -208,7 +208,7 @@ describe('concurrent bidding', () => {
     expect(await s.db.bid.count({ where: { auctionId: auction.id } })).toBe(1)
   })
 
-  it('does not let one user spend the same KogBucks on two auctions at once', async () => {
+  it('does not let one user spend the same credits on two auctions at once', async () => {
     const alice = await s.bidder(500)
     const [first, second] = [await s.liveAuction(), await s.liveAuction()]
 

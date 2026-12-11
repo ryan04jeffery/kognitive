@@ -1,7 +1,7 @@
 # The Droplet's shared front door: one Caddy for every project on the server.
 #
 #   - Owns ports 80/443 and gets an HTTPS certificate per site automatically.
-#   - Each site is one file in ./sites (e.g. sites/kognitive.caddy). Add or edit one, then reload:
+#   - Each site is one file in ./sites (e.g. sites/auction-house.caddy). Add or edit one, then reload:
 #       docker compose exec caddy caddy reload --config /etc/caddy/Caddyfile
 #   - Apps join the external `web` network and are proxied by name; they publish no ports.
 #   - Static sites live in /srv/www/<name> on the host and are served by Caddy directly.

@@ -1,6 +1,6 @@
 import { z } from 'zod'
 
-const DEV_SALT = 'kognitive-dev-salt'
+const DEV_SALT = 'auction-house-dev-salt'
 
 const envSchema = z
   .object({

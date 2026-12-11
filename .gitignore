@@ -17,3 +17,6 @@ dist-ssr/
 
 # Generated Prisma client (rebuilt by `prisma generate` on install)
 server/src/generated/
+
+# Local source images (only processed copies under client/public are published)
+/images/

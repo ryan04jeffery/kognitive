@@ -24,7 +24,7 @@ export async function createScenario(prisma: BasePrismaClient) {
     admin,
     homeTeam,
     /**
-     * A bidder with `balance` KogBucks granted (and recorded in the ledger). Joins the home team
+     * A bidder with `balance` credits granted (and recorded in the ledger). Joins the home team
      * unless `teamId` is given (`null` for no team).
      */
     async bidder(

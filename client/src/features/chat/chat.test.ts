@@ -1,4 +1,4 @@
-import type { ChatMessage } from '@kognitive/shared'
+import type { ChatMessage } from '@auction-house/shared'
 import { describe, expect, it } from 'vitest'
 import { createChatUiStore } from './chat-ui-store'
 import { groupMessages } from './queries'

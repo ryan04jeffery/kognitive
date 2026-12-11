@@ -58,7 +58,7 @@ test('an announcement from the admin reaches a bidder live', async ({ page, cont
   const title = `Doors open in 5 minutes ${Date.now()}`
   await page.getByRole('button', { name: 'Send announcement' }).click()
   await page.getByLabel('Title').fill(title)
-  await page.getByLabel('Message').fill('Bring your KogBucks.')
+  await page.getByLabel('Message').fill('Bring your credits.')
   await page.getByRole('button', { name: 'Send to everyone' }).click()
   await expect(page.getByText('Announcement sent to everyone')).toBeVisible()
 

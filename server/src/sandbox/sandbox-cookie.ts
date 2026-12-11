@@ -1,5 +1,5 @@
 import type { Request, Response } from 'express'
-import { SANDBOX_IDLE_TTL_MS } from '@kognitive/shared'
+import { SANDBOX_IDLE_TTL_MS } from '@auction-house/shared'
 
 /**
  * Remembers the visitor's sandbox so the landing page can offer "pick up where you left off".

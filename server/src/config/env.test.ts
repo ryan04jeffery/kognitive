@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { loadEnv } from './env'
 
 describe('loadEnv', () => {
-  const DATABASE_URL = 'mysql://user:pass@localhost:3306/kognitive'
+  const DATABASE_URL = 'mysql://user:pass@localhost:3306/auction_house'
 
   it('applies defaults', () => {
     expect(loadEnv({ DATABASE_URL })).toEqual({
@@ -10,7 +10,7 @@ describe('loadEnv', () => {
       PORT: 4000,
       DATABASE_URL,
       TRUST_PROXY: 0,
-      IP_HASH_SALT: 'kognitive-dev-salt',
+      IP_HASH_SALT: 'auction-house-dev-salt',
       MAX_ACTIVE_SANDBOXES: 500,
       SANDBOXES_PER_IP_PER_HOUR: 10,
       HTTPS_ONLY: false,

@@ -1,4 +1,4 @@
-import type { ClientToServerEvents, ServerToClientEvents } from '@kognitive/shared'
+import type { ClientToServerEvents, ServerToClientEvents } from '@auction-house/shared'
 import { createServer, type Server } from 'node:http'
 import type { AddressInfo } from 'node:net'
 import { io as connect, type Socket } from 'socket.io-client'

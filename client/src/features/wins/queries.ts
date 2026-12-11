@@ -1,4 +1,4 @@
-import type { CreateReviewInput, DeliveryChoice, Win } from '@kognitive/shared'
+import type { CreateReviewInput, DeliveryChoice, Win } from '@auction-house/shared'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useSignedInSession } from '@/features/session/session'
 import { api, sandboxPath } from '@/lib/api'

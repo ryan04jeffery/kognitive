@@ -1,4 +1,4 @@
-import type { Announcement, CreateAnnouncement } from '@kognitive/shared'
+import type { Announcement, CreateAnnouncement } from '@auction-house/shared'
 import type { ScopedDb } from '../../db/scoped'
 import type { Prisma } from '../../generated/prisma/client'
 import { toUserRef } from '../users/users.serialize'

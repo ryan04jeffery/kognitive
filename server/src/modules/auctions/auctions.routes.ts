@@ -1,4 +1,4 @@
-import { placeBidRequestSchema } from '@kognitive/shared'
+import { placeBidRequestSchema } from '@auction-house/shared'
 import { Router } from 'express'
 import { z } from 'zod'
 import { userCtx } from '../../http/context'

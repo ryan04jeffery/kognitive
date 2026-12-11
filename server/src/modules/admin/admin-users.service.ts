@@ -4,7 +4,7 @@ import type {
   CreateUserInput,
   TeamInput,
   UpdateUserInput,
-} from '@kognitive/shared'
+} from '@auction-house/shared'
 import type { ScopedDb } from '../../db/scoped'
 import { conflict, notFound } from '../../http/errors'
 import { toUserRef, userInclude, type UserWithTeam } from '../users/users.serialize'

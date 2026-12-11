@@ -1,4 +1,4 @@
-import type { HealthResponse } from '@kognitive/shared'
+import type { HealthResponse } from '@auction-house/shared'
 import { Router } from 'express'
 import type { BasePrismaClient } from '../db/client'
 

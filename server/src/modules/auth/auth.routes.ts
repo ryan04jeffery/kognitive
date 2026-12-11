@@ -1,4 +1,4 @@
-import { createSessionRequestSchema, type CreateSessionResponse } from '@kognitive/shared'
+import { createSessionRequestSchema, type CreateSessionResponse } from '@auction-house/shared'
 import { Router } from 'express'
 import { sandboxCtx, userCtx } from '../../http/context'
 import { getMe, listPersonas } from '../users/users.service'

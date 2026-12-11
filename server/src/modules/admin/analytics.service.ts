@@ -1,4 +1,4 @@
-import type { Analytics } from '@kognitive/shared'
+import type { Analytics } from '@auction-house/shared'
 import type { ScopedDb } from '../../db/scoped'
 import { toUserRef } from '../users/users.serialize'
 
@@ -120,8 +120,8 @@ export async function getAnalytics(db: ScopedDb, now = new Date()): Promise<Anal
       upcomingAuctions: auctions.filter((a) => a.status === 'UPCOMING').length,
       bidsLast24h: recentBids.length,
       activeBiddersLast24h: new Set(recentBids.map((b) => b.userId)).size,
-      kogBucksInCirculation: users.reduce((t, u) => t + u.availableBalance + u.heldBalance, 0),
-      kogBucksSpent: captures.reduce((t, c) => t + c.amount, 0),
+      creditsInCirculation: users.reduce((t, u) => t + u.availableBalance + u.heldBalance, 0),
+      creditsSpent: captures.reduce((t, c) => t + c.amount, 0),
       unsoldAwaitingAction: auctions.filter((a) => a.resolution === 'UNSOLD').length,
       pendingReviews,
     },

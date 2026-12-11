@@ -2,7 +2,7 @@ import {
   createSessionResponseSchema,
   meSchema,
   type CreateSessionResponse,
-} from '@kognitive/shared'
+} from '@auction-house/shared'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { useCallback, useMemo, useState, type ReactNode } from 'react'
 import { api, ApiError, sandboxPath } from '@/lib/api'

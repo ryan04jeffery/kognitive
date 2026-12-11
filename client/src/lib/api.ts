@@ -1,4 +1,4 @@
-import type { ApiError as ApiErrorBody } from '@kognitive/shared'
+import type { ApiError as ApiErrorBody } from '@auction-house/shared'
 import { syncServerTime } from './clock'
 
 /** An error response from the API, with its stable machine-readable code. */

@@ -1,10 +1,10 @@
-import type { DeliveryMethod, Win } from '@kognitive/shared'
+import type { DeliveryMethod, Win } from '@auction-house/shared'
 import { Bike, Loader2, MapPin, Trophy } from 'lucide-react'
 import { useState } from 'react'
 import { Link } from 'react-router'
 import { toast } from 'sonner'
 import { ItemArt } from '@/components/app/item-art'
-import { KogAmount } from '@/components/app/kog-amount'
+import { CreditAmount } from '@/components/app/credit-amount'
 import { EmptyState, ErrorState } from '@/components/app/page-states'
 import { StarPicker, Stars } from '@/components/app/stars'
 import { Badge } from '@/components/ui/badge'
@@ -74,7 +74,7 @@ function WinCard({ win }: { win: Win }) {
               </Link>
             </h2>
             <p className="mt-0.5 flex flex-wrap items-center gap-x-2 text-sm text-muted-foreground">
-              <KogAmount value={win.amount} className="text-foreground" />
+              <CreditAmount value={win.amount} className="text-foreground" />
               <span>· {formatDateTime(win.createdAt)}</span>
               {win.resolution === 'REASSIGNED' && (
                 <Badge variant="secondary">Assigned by admin</Badge>

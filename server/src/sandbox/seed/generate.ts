@@ -1,5 +1,5 @@
 import { createId } from '@paralleldrive/cuid2'
-import { bidIncrement, minimumBid } from '@kognitive/shared'
+import { bidIncrement, minimumBid } from '@auction-house/shared'
 import type {
   Announcement,
   Auction,
@@ -79,13 +79,13 @@ const UPCOMING_STARTS_IN_MINUTES = [20, 120, 360, 1440, 2880]
 const HISTORY_START = 15 * DAY
 /**
  * Everyone-gets-the-same allowances. The last one lands shortly before the visitor arrives so the
- * personas have plenty of KogBucks to bid with straight away.
+ * personas have plenty of credits to bid with straight away.
  */
 const ALLOWANCES = [
   { ago: 8 * DAY, amount: 300 },
   { ago: 3 * HOUR, amount: 1000 },
 ]
-/** Opening grant range, in hundreds of KogBucks; same order of magnitude as item market values. */
+/** Opening grant range, in hundreds of credits; same order of magnitude as item market values. */
 const OPENING_GRANT_HUNDREDS = [6, 12] as const
 
 export function generateSandboxData({ sandboxId, kind, now, seed }: GenerateOptions): SeedData {

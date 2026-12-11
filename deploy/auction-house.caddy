@@ -1,11 +1,11 @@
-# Kognitive's entry in the shared proxy. setup-droplet.sh fills in the address and installs it as
-# /opt/proxy/sites/kognitive.caddy.
+# The auction house's entry in the shared proxy. setup-droplet.sh fills in the address and installs it as
+# /opt/proxy/sites/auction-house.caddy.
 SITE_ADDRESS {
 	encode zstd gzip
 
 	# WebSocket upgrades are proxied automatically. Caddy appends X-Forwarded-For, which the app
 	# trusts for exactly one hop (TRUST_PROXY=1).
-	reverse_proxy kognitive-app:4000
+	reverse_proxy auction-house-app:4000
 
 	# The app sends its own security headers (CSP, HSTS, ...). Hide the proxy's banner.
 	header -Server

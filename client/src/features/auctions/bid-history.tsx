@@ -1,6 +1,6 @@
-import type { BidView } from '@kognitive/shared'
+import type { BidView } from '@auction-house/shared'
 import { Gavel } from 'lucide-react'
-import { KogAmount } from '@/components/app/kog-amount'
+import { CreditAmount } from '@/components/app/credit-amount'
 import { UserAvatar } from '@/components/app/user-avatar'
 import { useSignedInSession } from '@/features/session/session'
 import { useServerNow } from '@/lib/clock'
@@ -43,7 +43,7 @@ export function BidHistory({ bids, ended = false }: { bids: BidView[]; ended?: b
                 </p>
               </div>
               <div className="text-right">
-                <KogAmount
+                <CreditAmount
                   value={bid.amount}
                   className={cn(
                     'text-sm',

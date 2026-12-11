@@ -1,4 +1,4 @@
-import { minimumBid } from '@kognitive/shared'
+import { minimumBid } from '@auction-house/shared'
 import { describe, expect, it } from 'vitest'
 import { generateSandboxData, type SeedData } from './generate'
 
@@ -186,7 +186,7 @@ describe('generateSandboxData: DEMO', () => {
     const { reviews } = demo()
     expect(reviews.some((r) => r.status === 'APPROVED')).toBe(true)
     expect(reviews.filter((r) => r.status === 'PENDING').length).toBeGreaterThanOrEqual(2)
-    expect(reviews.some((r) => r.body.includes('KOGBUCKS'))).toBe(true)
+    expect(reviews.some((r) => r.body.includes('CREDITS'))).toBe(true)
   })
 
   it('posts team chat only from members of that team', () => {

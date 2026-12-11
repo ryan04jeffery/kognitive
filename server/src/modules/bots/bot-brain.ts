@@ -1,4 +1,4 @@
-import { bidIncrement, minimumBid } from '@kognitive/shared'
+import { bidIncrement, minimumBid } from '@auction-house/shared'
 
 /**
  * What a simulated bidder does, as a pure function of the sandbox state and a random source, so it
@@ -84,7 +84,7 @@ export function chooseBotBid(
 }
 
 /**
- * Bots that are nearly out of KogBucks get an allowance now and then (as people did in the
+ * Bots that are nearly out of credits get an allowance now and then (as people did in the
  * original app), so the demo never goes quiet.
  */
 export const TOP_UP_BELOW = 150
@@ -105,7 +105,7 @@ const LINES = [
   (t: string) => `Anyone else watching the ${t}? 👀`,
   (t: string) => `The ${t} is a steal at this price.`,
   (t: string) => `Just bid on the ${t}. Try and stop me 😄`,
-  (t: string) => `Saving my KogBucks for the ${t}.`,
+  (t: string) => `Saving my credits for the ${t}.`,
 ]
 
 export function chatLine(auctionTitle: string, random: () => number) {

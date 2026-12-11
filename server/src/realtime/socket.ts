@@ -2,7 +2,7 @@ import {
   socketRooms,
   type ClientToServerEvents,
   type ServerToClientEvents,
-} from '@kognitive/shared'
+} from '@auction-house/shared'
 import type { Server as HttpServer } from 'node:http'
 import { Server } from 'socket.io'
 import { z } from 'zod'

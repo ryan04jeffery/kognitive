@@ -1,4 +1,4 @@
-import { SANDBOX_IDLE_TTL_MS } from '@kognitive/shared'
+import { SANDBOX_IDLE_TTL_MS } from '@auction-house/shared'
 import type { BasePrismaClient } from '../db/client'
 import { scopeToSandbox } from '../db/scoped'
 import { runBotsForSandbox } from '../modules/bots/bot-runner'

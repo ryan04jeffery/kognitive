@@ -16,7 +16,7 @@ import { useChatUi, useChatUiStore } from '@/features/chat/chat-ui-store'
 import type { ConnectionState } from '@/features/realtime/use-realtime'
 import { useSignedInSession } from '@/features/session/session'
 import { cn } from '@/lib/utils'
-import { KogAmount } from './kog-amount'
+import { CreditAmount } from './credit-amount'
 import { Logo } from './logo'
 import { ThemeSubmenu } from './theme-menu'
 import { UserAvatar } from './user-avatar'
@@ -98,18 +98,18 @@ export function AppHeader({ connection }: { connection: ConnectionState }) {
                 >
                   <span className="flex items-center gap-1.5">
                     <span className="text-muted-foreground">Available</span>
-                    <KogAmount value={me.availableBalance} />
+                    <CreditAmount value={me.availableBalance} />
                   </span>
                   {me.heldBalance > 0 && (
                     <span className="flex items-center gap-1.5 border-l pl-3">
                       <span className="text-muted-foreground">Held</span>
-                      <KogAmount value={me.heldBalance} className="text-muted-foreground" />
+                      <CreditAmount value={me.heldBalance} className="text-muted-foreground" />
                     </span>
                   )}
                 </div>
               </TooltipTrigger>
               <TooltipContent className="max-w-64">
-                Available KogBucks are what your next bid will be. Held KogBucks back your leading
+                Available credits are what your next bid will be. Held credits back your leading
                 bids and come back if you’re outbid.
               </TooltipContent>
             </Tooltip>
@@ -185,11 +185,11 @@ function MobileBalanceStrip({ available, held }: { available: number; held: numb
     <div className="flex items-center justify-between gap-3 border-t px-3 py-1.5 text-xs sm:hidden">
       <span className="flex items-center gap-1.5">
         <span className="text-muted-foreground">Available</span>
-        <KogAmount value={available} className="text-sm" />
+        <CreditAmount value={available} className="text-sm" />
       </span>
       <span className="flex items-center gap-1.5">
         <span className="text-muted-foreground">Held in leading bids</span>
-        <KogAmount value={held} className="text-sm text-muted-foreground" />
+        <CreditAmount value={held} className="text-sm text-muted-foreground" />
       </span>
     </div>
   )

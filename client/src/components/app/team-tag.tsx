@@ -1,4 +1,4 @@
-import type { TeamRef } from '@kognitive/shared'
+import type { TeamRef } from '@auction-house/shared'
 import { cn } from '@/lib/utils'
 import { swatch } from './palette'
 

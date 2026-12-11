@@ -1,8 +1,8 @@
-import type { AdminAuction, AdminUser } from '@kognitive/shared'
+import type { AdminAuction, AdminUser } from '@auction-house/shared'
 import { CheckCircle2, Loader2, Repeat, UserRoundCheck } from 'lucide-react'
 import { useState } from 'react'
 import { ItemArt } from '@/components/app/item-art'
-import { KogAmount } from '@/components/app/kog-amount'
+import { CreditAmount } from '@/components/app/credit-amount'
 import { EmptyState, ErrorState } from '@/components/app/page-states'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
@@ -272,7 +272,7 @@ function ReassignDialog({ auction, onClose }: { auction: AdminAuction; onClose: 
             hint={
               chosen ? (
                 <>
-                  They have <KogAmount value={chosen.availableBalance} /> available
+                  They have <CreditAmount value={chosen.availableBalance} /> available
                 </>
               ) : undefined
             }

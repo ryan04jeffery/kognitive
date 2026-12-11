@@ -85,13 +85,13 @@ export function useRealtime(chatUi: ChatUiStore): ConnectionState {
     )
     socket.on('outbid', (notice) =>
       toast.warning(`Outbid on ${notice.auctionTitle}`, {
-        description: `${notice.by.displayName} bid ${formatAmount(notice.newAmount)}. Your ${formatAmount(notice.released)} KogBucks are available again.`,
+        description: `${notice.by.displayName} bid ${formatAmount(notice.newAmount)}. Your ${formatAmount(notice.released)} credits are available again.`,
       }),
     )
     socket.on('auction:won', (win) => {
       void queryClient.invalidateQueries({ queryKey: ['wins', sandboxId] })
       toast.success(`You won ${win.auctionTitle}!`, {
-        description: `${formatAmount(win.amount)} KogBucks paid. Choose pickup or courier from your wins.`,
+        description: `${formatAmount(win.amount)} credits paid. Choose pickup or courier from your wins.`,
       })
     })
 

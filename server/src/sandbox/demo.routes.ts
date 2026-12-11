@@ -1,4 +1,4 @@
-import { fastForwardSchema, setBotsSchema } from '@kognitive/shared'
+import { fastForwardSchema, setBotsSchema } from '@auction-house/shared'
 import { Router } from 'express'
 import type { BasePrismaClient } from '../db/client'
 import { sandboxCtx, userCtx } from '../http/context'

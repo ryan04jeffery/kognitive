@@ -1,4 +1,4 @@
-import type { Analytics } from '@kognitive/shared'
+import type { Analytics } from '@auction-house/shared'
 import {
   Activity,
   Coins,
@@ -90,9 +90,9 @@ function OverviewContent({ analytics }: { analytics: Analytics }) {
         />
         <StatTile
           icon={Coins}
-          label="KogBucks spent"
-          value={kpis.kogBucksSpent}
-          note={`${formatAmount(kpis.kogBucksInCirculation)} still in wallets`}
+          label="Credits spent"
+          value={kpis.creditsSpent}
+          note={`${formatAmount(kpis.creditsInCirculation)} still in wallets`}
         />
         <StatTile
           icon={Hourglass}
@@ -136,13 +136,13 @@ function OverviewContent({ analytics }: { analytics: Analytics }) {
 
         <ChartCard
           title="Sales by day"
-          description="KogBucks paid for won items, last 14 days (UTC)"
+          description="Credits paid for won items, last 14 days (UTC)"
           table={
             <DataTable
               columns={[
                 { key: 'day', label: 'Day' },
                 { key: 'items', label: 'Items sold', numeric: true },
-                { key: 'revenue', label: 'KogBucks', numeric: true },
+                { key: 'revenue', label: 'Credits', numeric: true },
               ]}
               rows={days.map((d, i) => ({
                 day: d.label,
@@ -152,12 +152,12 @@ function OverviewContent({ analytics }: { analytics: Analytics }) {
             />
           }
         >
-          <ColumnChart data={days} unit="KogBucks" tickEvery={3} />
+          <ColumnChart data={days} unit="credits" tickEvery={3} />
         </ChartCard>
       </div>
 
       <div className="grid gap-6 xl:grid-cols-2">
-        <ChartCard title="Spend by category" description="KogBucks paid for won items, all time">
+        <ChartCard title="Spend by category" description="Credits paid for won items, all time">
           {analytics.categoryRevenue.length === 0 ? (
             <Quiet>Nothing has sold yet.</Quiet>
           ) : (
@@ -172,7 +172,7 @@ function OverviewContent({ analytics }: { analytics: Analytics }) {
           )}
         </ChartCard>
 
-        <ChartCard title="Team leaderboard" description="KogBucks spent by each team's members">
+        <ChartCard title="Team leaderboard" description="Credits spent by each team's members">
           {analytics.teamLeaderboard.length === 0 ? (
             <Quiet>No teams yet.</Quiet>
           ) : (
@@ -211,7 +211,7 @@ function OverviewContent({ analytics }: { analytics: Analytics }) {
                   <TableHead>Bidder</TableHead>
                   <TableHead className="text-right">Bids</TableHead>
                   <TableHead className="text-right">Wins</TableHead>
-                  <TableHead className="text-right">KogBucks spent</TableHead>
+                  <TableHead className="text-right">Credits spent</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>

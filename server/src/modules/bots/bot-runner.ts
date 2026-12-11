@@ -9,7 +9,7 @@ export interface BotTuning {
   bidChance: number
   /** Chance per tick that a bot says something in global chat. */
   chatChance: number
-  /** Chance per tick that a bot short of KogBucks gets its allowance. */
+  /** Chance per tick that a bot short of credits gets its allowance. */
   topUpChance: number
 }
 

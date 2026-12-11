@@ -1,4 +1,4 @@
-import type { ChatChannel } from '@kognitive/shared'
+import type { ChatChannel } from '@auction-house/shared'
 import { createContext, useContext, useSyncExternalStore } from 'react'
 
 /**
